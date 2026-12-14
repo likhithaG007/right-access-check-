@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Right Access Check AI{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='20261213_4') }}">
+    {% block extra_styles %}{% endblock %}
+</head>
+<body>
+    {% block shell %}
+    <div class="saas-shell">
+        <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+        <aside class="sidebar" id="appSidebar" aria-label="Main Navigation">
+            <a href="/" class="sidebar-brand">
+                <div class="sidebar-logo-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M7 17L17 7"/>
+                        <path d="M8 7h9v9"/>
+                    </svg>
+                </div>
+                <span class="sidebar-brand-text">Right Access<br>Check AI</span>
+            </a>
+
+            <nav class="sidebar-nav">
+                <a href="/" class="sidebar-link {% if active_page == 'home' %}active{% endif %}">
+                    <span class="sidebar-link-main">
+                        <span class="sidebar-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>
+                        </span>
+                        <span>Home</span>
+                    </span>
+                </a>
+
+                <a href="/scan" class="sidebar-link {% if active_page == 'scan' %}active{% endif %}">
+                    <span class="sidebar-link-main">
+                        <span class="sidebar-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+                        </span>
+                        <span>Scan Website</span>
+                    </span>
+                </a>
+
+                <a href="/dashboard" class="sidebar-link {% if active_page == 'dashboard' %}active{% endif %}">
+                    <span class="sidebar-link-main">
+                        <span class="sidebar-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                        </span>
+                        <span>Dashboard</span>
+                    </span>
+                </a>
+
+                <a href="/assistant" class="sidebar-link {% if active_page == 'assistant' %}active{% endif %}">
+                    <span class="sidebar-link-main">
+                        <span class="sidebar-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        </span>
+                        <span>AI Assistant</span>
+                    </span>
+                </a>
+
+                <a href="/remediation" class="sidebar-link {% if active_page == 'remediation' %}active{% endif %}">
+                    <span class="sidebar-link-main">
+                        <span class="sidebar-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                        </span>
+                        <span>Remediation Center</span>
+                    </span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <p class="sidebar-footer-title">Accessibility Platform</p>
+                <p>WCAG 2.2 Screening, ML Insights &amp; Preview Remediation</p>
+            </div>
+        </aside>
+
+        <div class="main-area">
+            {% block topbar %}
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button
+                        type="button"
+                        class="mobile-menu-btn"
+                        id="mobileMenuBtn"
+                        aria-label="Toggle navigation menu"
+                        aria-expanded="false"
+                    >☰</button>
+                    <div class="topbar-title">{% block page_title %}Right Access Check AI{% endblock %}</div>
+                </div>
+
+                <div class="active-scan-pill" title="{{ active_scan_url if active_scan_url else 'No active scan' }}">
+                    <span class="pill-dot" aria-hidden="true"></span>
+                    {% if active_scan_url %}
+                        <span>Current Scan: {{ active_scan_url }}</span>
+                    {% else %}
+                        <span>Ready to scan</span>
+                    {% endif %}
+                </div>
+            </header>
+            {% endblock %}
+
+            <main class="page-content {% block content_class %}{% endblock %}">
+                {% block content %}{% endblock %}
+            </main>
+
+            <footer class="saas-footer">
+                <p>© 2026 Right Access Check AI | Automated Accessibility, Usability &amp; Performance Evaluation</p>
+                <p>Automated screening supports manual WCAG 2.2 testing and does not constitute formal WCAG certification.</p>
+            </footer>
+        </div>
+    </div>
+    {% endblock %}
+
+    <script src="{{ url_for('static', filename='js/app.js', v='20261213_5') }}"></script>
+</body>
+</html>

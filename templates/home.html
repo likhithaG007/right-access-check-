@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Right Access Check AI — Home{% endblock %}
+{% block page_title %}Home{% endblock %}
+{% block content_class %}home-content{% endblock %}
+
+{% block content %}
+<section class="ref-hero ref-hero-spacious" id="home">
+    <div class="ref-hero-grid">
+        <div>
+            <h1>Right Access Check AI</h1>
+            <p class="ref-hero-sub">Make Every Website More Accessible.</p>
+
+            <div class="hero-actions" style="margin-top: 26px;">
+                <a href="/scan" class="ref-btn-primary">Start Scanning →</a>
+                <a href="/dashboard" class="ref-btn-outline-light">View Dashboard</a>
+            </div>
+        </div>
+
+        <div class="ref-hero-art" aria-hidden="true">
+            <svg viewBox="0 0 420 290" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="heroScreenBg" x1="58" y1="48" x2="320" y2="206" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#191D36"/>
+                        <stop offset="100%" stop-color="#101326"/>
+                    </linearGradient>
+                    <linearGradient id="heroGlowChip" x1="312" y1="24" x2="380" y2="92" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#8B5CF6"/>
+                        <stop offset="100%" stop-color="#3B82F6"/>
+                    </linearGradient>
+                </defs>
+                <rect x="44" y="34" width="290" height="186" rx="16" fill="#222747" stroke="#8B5CF6" stroke-width="2.5"/>
+                <rect x="58" y="48" width="262" height="158" rx="10" fill="url(#heroScreenBg)"/>
+                <path d="M22 224h334c6 0 11 4 11 10v6H11v-6c0-6 5-10 11-10z" fill="#2D335B"/>
+                <rect x="148" y="224" width="82" height="5" rx="2.5" fill="#22D3EE"/>
+                <!-- Accessibility badge on screen -->
+                <circle cx="132" cy="126" r="42" fill="#8B5CF6" fill-opacity="0.18" stroke="#22D3EE" stroke-width="2.5"/>
+                <circle cx="132" cy="108" r="7" fill="#F8FAFC"/>
+                <path d="M116 122h32M132 117v22l-10 16M132 139l11 16" stroke="#F8FAFC" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Status bars -->
+                <rect x="196" y="88" width="102" height="22" rx="6" fill="#222747"/>
+                <circle cx="210" cy="99" r="6" fill="#10B981"/>
+                <path d="M207 99l2 2 4-4" stroke="#F8FAFC" stroke-width="1.8" stroke-linecap="round"/>
+                <rect x="224" y="96" width="60" height="6" rx="3" fill="#B7BED3"/>
+                <rect x="196" y="118" width="102" height="22" rx="6" fill="#222747"/>
+                <circle cx="210" cy="129" r="6" fill="#10B981"/>
+                <path d="M207 129l2 2 4-4" stroke="#F8FAFC" stroke-width="1.8" stroke-linecap="round"/>
+                <rect x="224" y="126" width="52" height="6" rx="3" fill="#B7BED3"/>
+                <rect x="196" y="148" width="102" height="22" rx="6" fill="#222747"/>
+                <circle cx="210" cy="159" r="6" fill="#F59E0B"/>
+                <rect x="224" y="156" width="64" height="6" rx="3" fill="#B7BED3"/>
+                <!-- Glowing AI chip -->
+                <rect x="312" y="24" width="68" height="68" rx="14" fill="url(#heroGlowChip)" stroke="#22D3EE" stroke-width="2"/>
+                <text x="346" y="66" text-anchor="middle" fill="#F8FAFC" font-size="24" font-weight="800" font-family="Segoe UI, sans-serif">AI</text>
+            </svg>
+        </div>
+    </div>
+
+    <!-- FOUR COMPACT FEATURE HIGHLIGHTS -->
+    <div class="ref-hero-features">
+        <div class="ref-glass-card">
+            <div class="ref-glass-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+            </div>
+            <h3>Accessibility</h3>
+            <p>Checks alt text, labels, contrast, and semantic structure.</p>
+        </div>
+
+        <div class="ref-glass-card">
+            <div class="ref-glass-icon" aria-hidden="true" style="color: var(--blue);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>
+            </div>
+            <h3>Usability</h3>
+            <p>Evaluates navigation, headings, and interactive clarity.</p>
+        </div>
+
+        <div class="ref-glass-card">
+            <div class="ref-glass-icon" aria-hidden="true" style="color: var(--cyan);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+            </div>
+            <h3>ML Prediction</h3>
+            <p>Screens 16 extracted webpage features via Random Forest.</p>
+        </div>
+
+        <div class="ref-glass-card">
+            <div class="ref-glass-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/></svg>
+            </div>
+            <h3>AI Remediation</h3>
+            <p>Guided HTML fixes verified safely inside isolated previews.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

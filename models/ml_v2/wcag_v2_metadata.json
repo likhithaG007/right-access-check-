@@ -1,0 +1,362 @@
+{
+  "schema_version": "2.0.0",
+  "model_name": "Experimental ML V2 Accessibility Random Forest",
+  "prediction_scope": "binary_overall_accessibility_screening",
+  "criterion_wise_supported": false,
+  "random_seed": 42,
+  "feature_columns": [
+    "missing_alt_ratio",
+    "unnamed_button_ratio",
+    "unnamed_link_ratio",
+    "unlabeled_field_ratio",
+    "low_contrast_ratio",
+    "min_contrast_ratio",
+    "has_title",
+    "has_language",
+    "has_h1",
+    "has_main_landmark",
+    "has_skip_link",
+    "has_nav_landmark",
+    "region_landmark_count",
+    "heading_skip_count",
+    "empty_heading_count",
+    "fake_heading_warning_count",
+    "tables_missing_th_count",
+    "viewport_zoom_locked",
+    "personal_inputs_missing_autocomplete",
+    "label_in_name_mismatch_count",
+    "iframes_missing_title_count",
+    "videos_missing_captions_count",
+    "positive_tabindex_count",
+    "clickable_non_interactive_count",
+    "focus_outline_hidden_count",
+    "small_target_count",
+    "contrast_checked_count",
+    "dom_measurement_available",
+    "contrast_measurement_available",
+    "missing_contrast_measurements",
+    "missing_dom"
+  ],
+  "feature_count": 31,
+  "excluded_features": [
+    "http_status_code",
+    "load_time"
+  ],
+  "preprocessing": {
+    "missing_value_strategy": "SimpleImputer(strategy='median') fitted strictly on training split",
+    "missing_measurements_preserved_in_dataset": true
+  },
+  "classifier": {
+    "type": "RandomForestClassifier",
+    "n_estimators": 150,
+    "max_depth": 6,
+    "min_samples_leaf": 2,
+    "class_weight": "balanced"
+  },
+  "dataset_summary": {
+    "total_records": 520,
+    "labelled_binary_records": 518,
+    "excluded_manual_or_unlabelled": 2,
+    "source_breakdown": {
+      "synthetic_html": 500,
+      "project_test_case": 20
+    },
+    "binary_class_distribution": {
+      "PASS": 257,
+      "FAIL": 261
+    },
+    "is_real_world_dataset": false,
+    "wcag_certification": false
+  },
+  "readiness": {
+    "ready_for_binary_experimental_training": true,
+    "ready_for_criterion_wise_training": false,
+    "criterion_wise_blocker": "Existing synthetic_labels.csv records only 7 isolated single-defect categories on one template family and test_cases.csv has only 20 small rows; multi-label 55-criterion ground truth is unavailable.",
+    "synthetic_binary_records": 500,
+    "synthetic_template_groups": 10,
+    "benchmark_binary_records": 18,
+    "reasons": []
+  },
+  "split_summary": {
+    "strategy": "GroupShuffleSplit(test_size=0.20, random_state=42) grouped by template_group",
+    "train_records": 404,
+    "test_records": 96,
+    "train_template_groups": [
+      "Community Information Portal",
+      "Employee Management System",
+      "Food Delivery Service",
+      "Healthcare Information System",
+      "Library Management Portal",
+      "Online Course Platform",
+      "Online Shopping Application",
+      "Travel Booking Platform"
+    ],
+    "test_template_groups": [
+      "Digital Banking Service",
+      "Student Learning Portal"
+    ]
+  },
+  "evaluation": {
+    "synthetic_holdout": {
+      "support": 96,
+      "class_distribution": {
+        "PASS": 46,
+        "FAIL": 50
+      },
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "confusion_matrix": [
+        [
+          46,
+          0
+        ],
+        [
+          0,
+          50
+        ]
+      ],
+      "confusion_breakdown": {
+        "tn": 46,
+        "fp": 0,
+        "fn": 0,
+        "tp": 50
+      }
+    },
+    "synthetic_group_cv": {
+      "strategy": "GroupKFold(n_splits=5)",
+      "folds_evaluated": 5,
+      "mean_accuracy": 1.0,
+      "std_accuracy": 0.0,
+      "mean_f1_score": 1.0,
+      "folds": [
+        {
+          "support": 99,
+          "class_distribution": {
+            "PASS": 54,
+            "FAIL": 45
+          },
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "confusion_matrix": [
+            [
+              54,
+              0
+            ],
+            [
+              0,
+              45
+            ]
+          ],
+          "confusion_breakdown": {
+            "tn": 54,
+            "fp": 0,
+            "fn": 0,
+            "tp": 45
+          },
+          "fold": 1
+        },
+        {
+          "support": 99,
+          "class_distribution": {
+            "PASS": 48,
+            "FAIL": 51
+          },
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "confusion_matrix": [
+            [
+              48,
+              0
+            ],
+            [
+              0,
+              51
+            ]
+          ],
+          "confusion_breakdown": {
+            "tn": 48,
+            "fp": 0,
+            "fn": 0,
+            "tp": 51
+          },
+          "fold": 2
+        },
+        {
+          "support": 102,
+          "class_distribution": {
+            "PASS": 59,
+            "FAIL": 43
+          },
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "confusion_matrix": [
+            [
+              59,
+              0
+            ],
+            [
+              0,
+              43
+            ]
+          ],
+          "confusion_breakdown": {
+            "tn": 59,
+            "fp": 0,
+            "fn": 0,
+            "tp": 43
+          },
+          "fold": 3
+        },
+        {
+          "support": 98,
+          "class_distribution": {
+            "PASS": 45,
+            "FAIL": 53
+          },
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "confusion_matrix": [
+            [
+              45,
+              0
+            ],
+            [
+              0,
+              53
+            ]
+          ],
+          "confusion_breakdown": {
+            "tn": 45,
+            "fp": 0,
+            "fn": 0,
+            "tp": 53
+          },
+          "fold": 4
+        },
+        {
+          "support": 102,
+          "class_distribution": {
+            "PASS": 44,
+            "FAIL": 58
+          },
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "confusion_matrix": [
+            [
+              44,
+              0
+            ],
+            [
+              0,
+              58
+            ]
+          ],
+          "confusion_breakdown": {
+            "tn": 44,
+            "fp": 0,
+            "fn": 0,
+            "tp": 58
+          },
+          "fold": 5
+        }
+      ]
+    },
+    "held_out_project_test_cases": {
+      "support": 18,
+      "class_distribution": {
+        "PASS": 7,
+        "FAIL": 11
+      },
+      "accuracy": 0.7222,
+      "precision": 0.6875,
+      "recall": 1.0,
+      "f1_score": 0.8148,
+      "confusion_matrix": [
+        [
+          2,
+          5
+        ],
+        [
+          0,
+          11
+        ]
+      ],
+      "confusion_breakdown": {
+        "tn": 2,
+        "fp": 5,
+        "fn": 0,
+        "tp": 11
+      }
+    },
+    "real_world_accuracy_established": false
+  },
+  "top_feature_importances": [
+    {
+      "feature": "contrast_checked_count",
+      "importance": 0.1773
+    },
+    {
+      "feature": "missing_alt_ratio",
+      "importance": 0.1748
+    },
+    {
+      "feature": "has_title",
+      "importance": 0.1656
+    },
+    {
+      "feature": "has_language",
+      "importance": 0.1552
+    },
+    {
+      "feature": "min_contrast_ratio",
+      "importance": 0.0867
+    },
+    {
+      "feature": "low_contrast_ratio",
+      "importance": 0.0703
+    },
+    {
+      "feature": "unlabeled_field_ratio",
+      "importance": 0.0625
+    },
+    {
+      "feature": "unnamed_button_ratio",
+      "importance": 0.0569
+    },
+    {
+      "feature": "unnamed_link_ratio",
+      "importance": 0.027
+    },
+    {
+      "feature": "has_skip_link",
+      "importance": 0.0237
+    },
+    {
+      "feature": "has_h1",
+      "importance": 0.0
+    },
+    {
+      "feature": "has_main_landmark",
+      "importance": 0.0
+    }
+  ],
+  "limitations": [
+    "Trained on synthetic single-issue HTML templates and evaluated against 18 held-out local test pages.",
+    "Does not establish real-world web generalization or formal WCAG 2.2 AA certification.",
+    "Predicts overall binary PASS/FAIL screening risk only; 55-criterion multi-label ground truth is not yet available.",
+    "Static/offline HTML without Playwright computed styles has missing contrast measurements imputed by training medians."
+  ],
+  "trained_at_utc": "2026-12-14T05:34:15.263240+00:00"
+}

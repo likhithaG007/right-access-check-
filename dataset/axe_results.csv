@@ -1,0 +1,225 @@
+﻿test_id,page,violation_id,impact,description,help,help_url,affected_element,html,failure_summary,page_result
+TC001,test01.html,image-alt,critical,Ensure <img> elements have alternative text or a role of none or presentation,Images must have alternative text,https://dequeuniversity.com/rules/axe/4.14/image-alt?application=axeAPI,img,"<img src=""https://placehold.co/400x200"" width=""400"">","Fix any of the following:
+  Element does not have an alt attribute
+  aria-label attribute does not exist or is empty
+  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty
+  Element has no title attribute
+  Element's default semantics were not overridden with role=""none"" or role=""presentation""",SUCCESS
+TC001,test01.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC001,test01.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Welcome to the Public Library</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC001,test01.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p:nth-child(2),"<p>Explore books, learning resources and library services.</p>","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC001,test01.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,img,"<img src=""https://placehold.co/400x200"" width=""400"">","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC001,test01.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p:nth-child(4),<p>Visit our library to discover more resources.</p>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC002,test02.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC002,test02.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Public Library Registration</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC002,test02.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p,<p>Please enter your details to register.</p>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC002,test02.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,input,"<input type=""text"" name=""username"" placeholder=""Enter your name"">","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC003,test03.html,color-contrast,serious,Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds,Elements must meet minimum color contrast ratio thresholds,https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI,p,"<p class=""low-contrast"">
+        Regular health information is displayed here.
+        Please read the important public health guidelines.
+    </p>","Fix any of the following:
+  Element has insufficient color contrast of 2.32 (foreground color: #aaaaaa, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1",SUCCESS
+TC003,test03.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC003,test03.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Public Health Information</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC003,test03.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p,"<p class=""low-contrast"">
+        Regular health information is displayed here.
+        Please read the important public health guidelines.
+    </p>","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC004,test04.html,button-name,critical,Ensure buttons have discernible text,Buttons must have discernible text,https://dequeuniversity.com/rules/axe/4.14/button-name?application=axeAPI,button,"<button type=""button"">
+        <span aria-hidden=""true"">🔍</span>
+    </button>","Fix any of the following:
+  Element does not have inner text that is visible to screen readers
+  aria-label attribute does not exist or is empty
+  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty
+  Element has no title attribute
+  Element does not have an implicit (wrapped) <label>
+  Element does not have an explicit <label>
+  Element's default semantics were not overridden with role=""none"" or role=""presentation""",SUCCESS
+TC004,test04.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC004,test04.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Library Services</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC004,test04.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p,<p>Click the button below to continue.</p>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC005,test05.html,document-title,serious,Ensure each HTML document contains a non-empty <title> element,Documents must have <title> element to aid in navigation,https://dequeuniversity.com/rules/axe/4.14/document-title?application=axeAPI,html,"<html lang=""en"">","Fix any of the following:
+  Document does not have a non-empty <title> element",SUCCESS
+TC005,test05.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC005,test05.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Government Public Services</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC005,test05.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p,"<p>
+        Find information about public services,
+        applications and citizen support.
+    </p>","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC006,test06.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC006,test06.html,link-name,serious,Ensure links have discernible text,Links must have discernible text,https://dequeuniversity.com/rules/axe/4.14/link-name?application=axeAPI,a,"<a href=""https://example.com""></a>","Fix all of the following:
+  Element is in tab order and does not have accessible text
+
+Fix any of the following:
+  Element does not have text that is visible to screen readers
+  aria-label attribute does not exist or is empty
+  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty
+  Element has no title attribute",SUCCESS
+TC006,test06.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Library Resources</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC006,test06.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p,<p>Explore our online resources.</p>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC007,test07.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC007,test07.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Public Library Information</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC007,test07.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,.fake-heading,"<p class=""fake-heading"">
+        Membership Information
+    </p>","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC007,test07.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p:nth-child(3),"<p>
+        Visitors can register for library membership
+        and access books and other resources.
+    </p>","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC008,test08.html,html-has-lang,serious,Ensure every HTML document has a lang attribute,<html> element must have a lang attribute,https://dequeuniversity.com/rules/axe/4.14/html-has-lang?application=axeAPI,html,<html>,"Fix any of the following:
+  The <html> element does not have a lang attribute",SUCCESS
+TC008,test08.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,<html>,"Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC008,test08.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Public Library Services</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC008,test08.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p,"<p>
+        Welcome to our public library.
+        Explore books, educational resources
+        and community services.
+    </p>","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC009,test09.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC009,test09.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Public Library</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC009,test09.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h2:nth-child(2),<h2>Library Information</h2>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC009,test09.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p:nth-child(3),<p>Welcome to our public library.</p>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC009,test09.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,img,"<img src=""https://placehold.co/400x200"" alt=""Public library building"">","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC009,test09.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h2:nth-child(5),<h2>Registration</h2>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC009,test09.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,label,"<label for=""visitor-name"">Your Name:</label>","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC009,test09.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,#visitor-name,"<input type=""text"" id=""visitor-name"" name=""visitor-name"">","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC009,test09.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p:nth-child(7),"<p>
+        <a href=""https://example.com"">Visit our resources</a>
+    </p>","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC010,test10.html,,,,,,,,,SUCCESS
+TC011,test11.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC011,test11.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Accessible Button Example</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC011,test11.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p,<p>This page tests an accessible button.</p>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC012,test12.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC012,test12.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Public Garden Information</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC012,test12.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p,<p>Welcome to our public garden.</p>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC013,test13.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC013,test13.html,page-has-heading-one,moderate,"Ensure that the page, or at least one of its frames contains a level-one heading",Page should contain a level-one heading,https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Page must have a level-one heading",SUCCESS
+TC013,test13.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h2,<h2>Public Library Services</h2>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC013,test13.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p:nth-child(2),"<p>
+        Welcome to the public library.
+        Explore our books, digital resources and membership services.
+    </p>","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC013,test13.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p:nth-child(3),"<p>
+        Visitors can access reading rooms and educational facilities.
+    </p>","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC014,test14.html,image-alt,critical,Ensure <img> elements have alternative text or a role of none or presentation,Images must have alternative text,https://dequeuniversity.com/rules/axe/4.14/image-alt?application=axeAPI,img,"<img src=""https://placehold.co/400x200"">","Fix any of the following:
+  Element does not have an alt attribute
+  aria-label attribute does not exist or is empty
+  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty
+  Element has no title attribute
+  Element's default semantics were not overridden with role=""none"" or role=""presentation""",SUCCESS
+TC014,test14.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC014,test14.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Public Museum Information</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC014,test14.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p,<p>Explore our museum collections.</p>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC014,test14.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,img,"<img src=""https://placehold.co/400x200"">","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC015,test15.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC015,test15.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Accessible Button Example</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC015,test15.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p,<p>This page tests an icon-only accessible button.</p>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC016,test16.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC016,test16.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Student Registration</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC016,test16.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p,<p>Enter your email address below.</p>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC016,test16.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,input,"<input type=""email"" name=""email"" aria-label=""Email address"" placeholder=""Enter your email"">","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC017,test17.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC017,test17.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Public Library</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC017,test17.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p,<p>Explore library services.</p>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC017,test17.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,a,"<a href=""#"" aria-label=""Open library information"">
+        <span aria-hidden=""true"">📚</span>
+    </a>","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC018,test18.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC018,test18.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Student Registration</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC018,test18.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p,<p>Enter your details.</p>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC018,test18.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,label,"<label for=""student-name"">Student Name</label>","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC018,test18.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,#student-name,"<input type=""text"" id=""student-name"" name=""student-name"">","Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC019,test19.html,button-name,critical,Ensure buttons have discernible text,Buttons must have discernible text,https://dequeuniversity.com/rules/axe/4.14/button-name?application=axeAPI,button,"<button type=""button"">
+        <span aria-hidden=""true"">🔍</span>
+    </button>","Fix any of the following:
+  Element does not have inner text that is visible to screen readers
+  aria-label attribute does not exist or is empty
+  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty
+  Element has no title attribute
+  Element does not have an implicit (wrapped) <label>
+  Element does not have an explicit <label>
+  Element's default semantics were not overridden with role=""none"" or role=""presentation""",SUCCESS
+TC019,test19.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC019,test19.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Search Application</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC019,test19.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p,<p>Test an icon-only button without an accessible name.</p>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC020,test20.html,color-contrast,serious,Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds,Elements must meet minimum color contrast ratio thresholds,https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI,p,<p>This text has insufficient colour contrast.</p>,"Fix any of the following:
+  Element has insufficient color contrast of 2.32 (foreground color: #aaaaaa, background color: #ffffff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1",SUCCESS
+TC020,test20.html,landmark-one-main,moderate,Ensure the document has a main landmark,Document should have one main landmark,https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI,html,"<html lang=""en"">","Fix all of the following:
+  Document does not have a main landmark",SUCCESS
+TC020,test20.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,h1,<h1>Contrast Evaluation</h1>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS
+TC020,test20.html,region,moderate,Ensure all page content is contained by landmarks,All page content should be contained by landmarks,https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI,p,<p>This text has insufficient colour contrast.</p>,"Fix any of the following:
+  Some page content is not contained by landmarks",SUCCESS

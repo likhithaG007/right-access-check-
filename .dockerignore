@@ -1,0 +1,38 @@
+# Secrets and local environment files (never bake API keys into images)
+.env
+.env.*
+*.pem
+*.key
+
+# Local virtual environments and Python caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local Node artifacts and standalone developer scripts
+node_modules/
+package.json
+package-lock.json
+compare_axe.py
+test_gemini.py
+
+# Version control and IDE config
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# Local backups, documentation, test suites, and runtime outputs
+backups/
+modules_backup/
+tests/
+test_sites/
+docs/
+screenshots/
+reports/
+*.log
+*.tmp
+*.bak

@@ -1,0 +1,623 @@
+{% extends "base.html" %}
+
+{% block title %}Right Access Check AI — Remediation Center{% endblock %}
+{% block page_title %}Remediation Center{% endblock %}
+
+{% block content %}
+<div class="page-header-bar">
+    <div class="page-header-title-wrap">
+        <div class="page-header-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        </div>
+        <div>
+            <h1>Remediation Center</h1>
+            <p>Review AI-suggested fixes, approve changes, and verify in an isolated preview.</p>
+        </div>
+    </div>
+
+    <div class="quick-action-row" style="margin-top: 0;">
+        <a href="/scan" class="outline-btn">Scan Website</a>
+        {% if scan_state %}
+            <a href="/dashboard?scan_id={{ scan_state.scan_id }}" class="outline-btn">← Dashboard</a>
+            <a href="/assistant?scan_id={{ scan_state.scan_id }}" class="outline-btn outline-btn-violet">✦ Ask AccessAI Assistant</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if message %}
+    <div class="result-message {% if success %}result-success{% else %}result-error{% endif %}" style="margin-bottom: 16px;">
+        {{ message }}
+    </div>
+{% endif %}
+
+{% if recent_scans %}
+    <div class="saas-card" style="padding: 14px 20px;">
+        <form method="GET" action="/remediation" class="scan-selector-row">
+            <label for="remediationScanSelector" style="font-size: 13px; font-weight: 700; color: var(--navy);">
+                Current Website Scan:
+            </label>
+            <select id="remediationScanSelector" name="scan_id" class="scan-select" onchange="this.form.submit()">
+                {% for item in recent_scans %}
+                    <option value="{{ item.scan_id }}" {% if scan_state and item.scan_id == scan_state.scan_id %}selected{% endif %}>
+                        {{ item.website_url }} ({{ item.status }} · {{ item.issue_count }} issue(s))
+                    </option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="outline-btn">Load Scan</button>
+        </form>
+    </div>
+{% endif %}
+
+{% if scan_state %}
+    {% set pred = scan_state.prediction_result %}
+
+    <div class="saas-card" id="ai-remediation">
+        <div class="card-header">
+            <div>
+                <h3>AI Suggestions &amp; Two-Panel Review Workspace</h3>
+                <p class="metric-explain">
+                    Active URL: <strong>{{ scan_state.website_url }}</strong> ·
+                    Corrections are applied only to an isolated HTML preview after mandatory human approval.
+                    Live websites and original HTML are never modified, and automated verification does not establish full WCAG compliance.
+                </p>
+            </div>
+
+            {% if pred.supported_issue_count > 0 %}
+                <form method="POST" action="/generate-suggestions">
+                    <input type="hidden" name="scan_id" value="{{ scan_state.scan_id }}">
+                    <button type="submit" class="violet-btn">
+                        {% if scan_state.ai_suggestions is not none %}
+                            Regenerate AI Suggestions
+                        {% else %}
+                            Generate AI Suggestions ({{ pred.supported_issue_count }})
+                        {% endif %}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+
+        {% if scan_state.ai_error %}
+            <div class="remediation-alert remediation-error">
+                <strong>AI Remediation Notice:</strong> {{ scan_state.ai_error }}
+            </div>
+        {% endif %}
+
+        {% if not has_any_failures %}
+            <div class="remediation-alert remediation-info">
+                No accessibility failures were detected on this page.
+            </div>
+        {% elif pred.supported_issue_count == 0 %}
+            <div class="remediation-alert remediation-info">
+                {{ unremediable_failures | length }} accessibility failure(s) were detected, but they require architectural
+                or visual code adjustments outside element auto-patching (listed below).
+            </div>
+        {% elif not has_base_supported and bypass_issue %}
+            <div class="remediation-alert remediation-info">
+                WCAG 2.4.1 Bypass Blocks / Main Landmark is ready for AI remediation in the Navigation &amp; Landmarks section below.
+            </div>
+        {% elif scan_state.ai_suggestions is none and grouped_detected_issues %}
+            <div class="remediation-workspace">
+                <div>
+                    <h4 style="color: var(--navy); margin-bottom: 10px;">
+                        Detected Issues ({{ pred.supported_issue_count }})
+                    </h4>
+                    {% for category, items in grouped_detected_issues.items() %}
+                        <div class="category-group-title">{{ category }} ({{ items | length }})</div>
+                        {% for item in items %}
+                            <div class="issue-selector-card {% if loop.first and loop.index0 == 0 %}selected-issue{% endif %}"
+                                 tabindex="0" role="button" data-issue-select="{{ item.index }}">
+                                <div class="issue-header" style="margin-bottom: 4px;">
+                                    <strong style="font-size: 13.5px;">{{ item.check }}</strong>
+                                    <span class="status-badge status-fail">{{ item.original_status }}</span>
+                                </div>
+                                {% if item.wcag_id %}
+                                    <div style="margin-bottom: 4px;">
+                                        <span class="status-badge badge-cyan">WCAG {{ item.wcag_id }} · Level {{ item.wcag_level }}</span>
+                                    </div>
+                                {% endif %}
+                                <div style="font-size: 12px; color: var(--muted);">
+                                    {{ item.severity }} severity · {{ item.message }}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+
+                <div>
+                    <h4 style="color: var(--navy); margin-bottom: 10px;">Fix Preview</h4>
+                    {% for category, items in grouped_detected_issues.items() %}
+                        {% for item in items %}
+                            <div class="issue-card" data-issue-preview="{{ item.index }}">
+                                <div class="issue-header">
+                                    <div>
+                                        <strong>{{ item.check }}</strong>
+                                        {% if item.wcag_id %}
+                                            <span class="status-badge badge-cyan" style="margin-left:6px;">WCAG {{ item.wcag_id }} ({{ item.wcag_name }}) · Level {{ item.wcag_level }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <span class="status-badge status-manual">Awaiting AI Suggestion</span>
+                                </div>
+                                <p class="metric-explain" style="margin-bottom: 10px;">{{ item.message }}</p>
+                                <div class="code-panel code-panel-before">
+                                    <div class="code-panel-title">Original HTML</div>
+                                    <pre><code>{{ item.original_html }}</code></pre>
+                                </div>
+                                <p class="results-note">
+                                    Click <strong>Generate AI Suggestions</strong> above to inspect proposed corrections.
+                                </p>
+                            </div>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+            </div>
+        {% elif scan_state.ai_suggestions is not none and scan_state.ai_suggestions|length > 0 %}
+            {% if scan_state.ai_model_used %}
+                <p style="font-size: 12px; color: var(--muted); margin-bottom: 12px;">
+                    <strong>Model used:</strong> {{ scan_state.ai_model_used }}
+                </p>
+            {% endif %}
+
+            <form method="POST" action="/verify-fixes">
+                <input type="hidden" name="scan_id" value="{{ scan_state.scan_id }}">
+
+                <div class="remediation-workspace">
+                    <!-- LEFT PANEL: DETECTED ISSUES GROUPED BY CATEGORY -->
+                    <div>
+                        <h4 style="color: var(--navy); margin-bottom: 8px;">
+                            Detected Issues ({{ scan_state.ai_suggestions | length }})
+                        </h4>
+                        <p class="metric-explain" style="margin-bottom: 10px;">
+                            Select an issue below to review its Before → After fix preview.
+                        </p>
+
+                        {% for category, items in grouped_suggestions.items() %}
+                            <div class="category-group-title">{{ category }} ({{ items | length }})</div>
+                            {% for item in items %}
+                                <div class="issue-selector-card" tabindex="0" role="button" data-issue-select="{{ item.index }}">
+                                    <div class="issue-header" style="margin-bottom: 4px;">
+                                        <strong style="font-size: 13.5px;">{{ item.check }}</strong>
+                                        <span class="status-badge {% if item.suggestion_status == 'SUGGESTION_READY' %}status-pass{% else %}status-manual{% endif %}" data-approval-tag>
+                                            {{ item.suggestion_status }}
+                                        </span>
+                                    </div>
+                                    {% if item.wcag_id %}
+                                        <div style="margin-bottom: 4px;">
+                                            <span class="status-badge badge-cyan">WCAG {{ item.wcag_id }} · Level {{ item.wcag_level }}</span>
+                                        </div>
+                                    {% endif %}
+                                    <div style="font-size: 12px; color: var(--muted);">
+                                        {{ item.severity }} severity · {{ item.message }}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        {% endfor %}
+                    </div>
+
+                    <!-- RIGHT PANEL: FIX PREVIEW & MANDATORY HUMAN APPROVAL -->
+                    <div>
+                        <h4 style="color: var(--navy); margin-bottom: 8px;">Fix Preview</h4>
+
+                        {% for category, items in grouped_suggestions.items() %}
+                            {% for item in items %}
+                            <div class="issue-card" data-issue-preview="{{ item.index }}">
+                                <div class="issue-header">
+                                    <div>
+                                        <strong>{{ item.check }}</strong>
+                                        <span style="font-size: 12px; color: var(--muted);">({{ item.severity }} severity)</span>
+                                        {% if item.wcag_id %}
+                                            <span class="status-badge badge-cyan" style="margin-left:6px;">WCAG {{ item.wcag_id }} ({{ item.wcag_name }}) · Level {{ item.wcag_level }}</span>
+                                        {% endif %}
+                                    </div>
+                                    {% if item.suggestion_status == 'SUGGESTION_READY' %}
+                                        <span class="status-badge status-pass">SUGGESTION_READY</span>
+                                    {% else %}
+                                        <span class="status-badge status-manual">NEEDS_HUMAN_INPUT</span>
+                                    {% endif %}
+                                </div>
+
+                                <p style="font-size: 13px; margin: 4px 0;">{{ item.message }}</p>
+                                <p style="font-size: 12px; color: var(--muted); margin-bottom: 10px;">{{ item.explanation }}</p>
+
+                                <div class="code-compare-grid">
+                                    <div class="code-panel code-panel-before">
+                                        <div class="code-panel-title">Original HTML</div>
+                                        <pre><code>{{ item.original_html }}</code></pre>
+                                    </div>
+
+                                    <div class="chat-ba-arrow" aria-hidden="true">→</div>
+
+                                    <div class="code-panel code-panel-after">
+                                        <div class="code-panel-title">Proposed Corrected HTML</div>
+                                        {% if item.proposed_html %}
+                                            <pre><code>{{ item.proposed_html }}</code></pre>
+                                        {% else %}
+                                            <pre><code>Awaiting human input before generating corrected HTML.</code></pre>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                {% if item.suggestion_status == 'NEEDS_HUMAN_INPUT' %}
+                                    <div class="human-prompt-box">
+                                        <strong>Human Input Required:</strong> {{ item.human_prompt }}
+                                    </div>
+                                {% endif %}
+
+                                <div class="fix-input-group">
+                                    <label for="fix_value_{{ item.index }}">
+                                        {% if item.suggestion_status == 'NEEDS_HUMAN_INPUT' %}
+                                            Provide accessible text / description / label:
+                                        {% else %}
+                                            Proposed fix value (editable before approval):
+                                        {% endif %}
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="fix_value_{{ item.index }}"
+                                        name="fix_value_{{ item.index }}"
+                                        value="{{ item.fix_value }}"
+                                        placeholder="Enter exact accessible value..."
+                                    >
+                                </div>
+
+                                <div class="approval-row">
+                                    <label>
+                                        <input type="checkbox" name="approve_{{ item.index }}" value="1">
+                                        Approve fix for isolated preview
+                                    </label>
+
+                                    {% if item.issue_type == 'missing_image_alt' %}
+                                    <label style="font-weight: normal;">
+                                        <input type="checkbox" name="mark_decorative_{{ item.index }}" value="1">
+                                        Mark image as decorative (empty alt="")
+                                    </label>
+                                    {% endif %}
+                                </div>
+
+                                <div class="remediation-actions" style="margin-bottom: 0;">
+                                    <button type="button" class="remediation-btn remediation-btn-approve" data-approve-single="{{ item.index }}">
+                                        ✓ Approve Fix
+                                    </button>
+                                    <button type="button" class="remediation-btn remediation-btn-reject" data-reject-single="{{ item.index }}">
+                                        ✕ Reject
+                                    </button>
+                                    <button type="submit" class="violet-btn">
+                                        Verify Preview →
+                                    </button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+
+    {% if scan_state.verification_result %}
+        {% set ver = scan_state.verification_result %}
+        <div class="saas-card">
+            <div class="card-header">
+                <div>
+                    <h3>Verification Summary &amp; Isolated Previews</h3>
+                    <p class="metric-explain">
+                        Re-ran the existing accessibility analyzer on the isolated corrected preview HTML.
+                        Automated verification checks structural HTML rules only and does not establish full WCAG compliance.
+                    </p>
+                </div>
+            </div>
+
+            <div class="audit-grid">
+                <div class="summary-card">
+                    <h3>{{ ver.approved_count }}</h3>
+                    <p>Approved Fixes</p>
+                </div>
+                <div class="summary-card">
+                    <h3>{{ ver.rejected_count }}</h3>
+                    <p>Rejected / Skipped</p>
+                </div>
+                <div class="summary-card summary-pass">
+                    <h3>{{ ver.summary.resolved }}</h3>
+                    <p>RESOLVED</p>
+                </div>
+                <div class="summary-card summary-fail">
+                    <h3>{{ ver.summary.unresolved }}</h3>
+                    <p>UNRESOLVED</p>
+                </div>
+                <div class="summary-card summary-manual">
+                    <h3>{{ ver.summary.manual_review }}</h3>
+                    <p>MANUAL_REVIEW</p>
+                </div>
+            </div>
+
+            {% if ver.rejected_checks %}
+                <p style="font-size: 12px; color: var(--muted); margin: 8px 0;">
+                    <strong>Unapproved (not applied):</strong> {{ ver.rejected_checks | join(', ') }}
+                </p>
+            {% endif %}
+
+            <p style="font-size: 12px; color: var(--muted); margin: 8px 0;">
+                <strong>Audit Record ID:</strong> {{ ver.record.record_id }}
+                (saved to <code>reports/remediation_history.json</code>)
+            </p>
+
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>Check</th>
+                        <th>Original Status</th>
+                        <th>Applied Fix</th>
+                        <th>Original HTML</th>
+                        <th>Corrected HTML</th>
+                        <th>Verification Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in ver.verification_items %}
+                    <tr>
+                        <td>{{ v.check }}</td>
+                        <td><span class="status-badge status-fail">{{ v.original_status }}</span></td>
+                        <td>
+                            {{ v.applied_fix if v.applied_fix else '(none)' }}
+                            {% if v.human_input_used %}<br><small>(human input)</small>{% endif %}
+                        </td>
+                        <td><code>{{ v.original_html }}</code></td>
+                        <td><code>{{ v.corrected_html }}</code></td>
+                        <td>
+                            {% if v.verification_status == 'RESOLVED' %}
+                                <span class="status-badge status-pass">RESOLVED</span>
+                            {% elif v.verification_status == 'MANUAL_REVIEW' %}
+                                <span class="status-badge status-manual">MANUAL_REVIEW</span>
+                            {% else %}
+                                <span class="status-badge status-fail">UNRESOLVED</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <h4 style="margin-top: 22px; color: var(--navy);">Before-and-After Isolated HTML Preview</h4>
+            <p class="metric-explain">
+                Sandboxed iframes (<code>sandbox=""</code>) render local before-and-after snapshots without modifying live websites.
+            </p>
+
+            <div class="preview-grid">
+                <div class="preview-box">
+                    <div class="preview-box-header">Before (Original Crawled HTML)</div>
+                    <iframe class="preview-frame" sandbox="" title="Before Original HTML Preview" srcdoc="{{ ver.original_html }}"></iframe>
+                </div>
+                <div class="preview-box">
+                    <div class="preview-box-header">After (Corrected Isolated Preview)</div>
+                    <iframe class="preview-frame" sandbox="" title="After Corrected HTML Preview" srcdoc="{{ ver.corrected_html }}"></iframe>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- WCAG 2.4.1 BYPASS BLOCKS / MAIN LANDMARK AI REMEDIATION -->
+    {% if bypass_issue %}
+        {% set b_sug = scan_state.wcag_bypass_suggestion %}
+        <div class="saas-card" id="wcag-241-remediation">
+            <div class="card-header">
+                <div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <h3>Navigation &amp; Landmarks — WCAG 2.4.1 Remediation</h3>
+                        <span class="status-badge badge-cyan">WCAG 2.4.1 · Level A</span>
+                        <span class="status-badge status-fail">{{ bypass_issue.original_status }}</span>
+                    </div>
+                    <p class="metric-explain">
+                        {{ bypass_issue.evidence }}
+                    </p>
+                </div>
+                <form method="POST" action="/generate-wcag-bypass-suggestion">
+                    <input type="hidden" name="scan_id" value="{{ scan_state.scan_id }}">
+                    <button type="submit" class="violet-btn">
+                        {% if b_sug %}Regenerate WCAG 2.4.1 AI Fix{% else %}Generate AI Fix for WCAG 2.4.1{% endif %}
+                    </button>
+                </form>
+            </div>
+
+            {% if scan_state.wcag_bypass_error %}
+                <div class="remediation-alert remediation-error">
+                    <strong>WCAG 2.4.1 Notice:</strong> {{ scan_state.wcag_bypass_error }}
+                </div>
+            {% endif %}
+
+            {% if not b_sug %}
+                <div class="code-panel code-panel-before">
+                    <div class="code-panel-title">Original HTML (&lt;body&gt; evidence)</div>
+                    <pre><code>{{ bypass_issue.original_html }}</code></pre>
+                </div>
+                <p class="results-note">
+                    Click <strong>Generate AI Fix for WCAG 2.4.1</strong> above to prepare a skip-link &amp; <code>&lt;main&gt;</code> landmark correction from your actual page HTML.
+                </p>
+            {% else %}
+                <form method="POST" action="/verify-wcag-bypass-fix">
+                    <input type="hidden" name="scan_id" value="{{ scan_state.scan_id }}">
+                    <div class="issue-card">
+                        <div class="issue-header">
+                            <div>
+                                <strong>{{ b_sug.check }}</strong>
+                                <span class="status-badge badge-cyan" style="margin-left:6px;">WCAG 2.4.1 · Level A</span>
+                            </div>
+                            {% if b_sug.suggestion_status == 'SUGGESTION_READY' %}
+                                <span class="status-badge status-pass">SUGGESTION_READY</span>
+                            {% else %}
+                                <span class="status-badge status-manual">NEEDS_HUMAN_INPUT</span>
+                            {% endif %}
+                        </div>
+                        <p class="metric-explain" style="margin-bottom: 10px;">{{ b_sug.explanation }}</p>
+
+                        <div class="code-compare-grid">
+                            <div class="code-panel code-panel-before">
+                                <div class="code-panel-title">Original HTML</div>
+                                <pre><code>{{ b_sug.original_html }}</code></pre>
+                            </div>
+                            <div class="chat-ba-arrow" aria-hidden="true">→</div>
+                            <div class="code-panel code-panel-after">
+                                <div class="code-panel-title">Proposed Corrected HTML</div>
+                                {% if b_sug.proposed_html %}
+                                    <pre><code>{{ b_sug.proposed_html }}</code></pre>
+                                {% else %}
+                                    <pre><code>Awaiting human input before generating corrected landmark HTML.</code></pre>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        {% if b_sug.suggestion_status == 'NEEDS_HUMAN_INPUT' %}
+                            <div class="human-prompt-box">
+                                <strong>Human Input Required:</strong> {{ b_sug.human_prompt }}
+                            </div>
+                        {% endif %}
+
+                        <div class="fix-input-group">
+                            <label for="bypass_fix_value">Skip link text for <code>&lt;main id="main-content"&gt;</code>:</label>
+                            <input
+                                type="text"
+                                id="bypass_fix_value"
+                                name="bypass_fix_value"
+                                value="{{ b_sug.fix_value or 'Skip to main content' }}"
+                                placeholder="e.g., Skip to main content"
+                            >
+                        </div>
+
+                        <div class="approval-row">
+                            <label>
+                                <input type="checkbox" name="approve_bypass" value="1">
+                                Approve WCAG 2.4.1 skip link &amp; &lt;main&gt; fix for isolated preview
+                            </label>
+                        </div>
+
+                        <div class="remediation-actions" style="margin-bottom: 0;">
+                            <button type="submit" class="violet-btn">Verify WCAG 2.4.1 Preview →</button>
+                        </div>
+                    </div>
+                </form>
+            {% endif %}
+
+            {% if scan_state.wcag_bypass_verification %}
+                {% set bver = scan_state.wcag_bypass_verification %}
+                <div style="margin-top: 14px;">
+                    {% for item in bver.verification_items %}
+                        <div class="priority-issue-item">
+                            <div>
+                                <strong>{{ item.check }}</strong> · Applied: <code>{{ item.applied_fix }}</code>
+                                <p class="metric-explain">{{ item.after_message }}</p>
+                            </div>
+                            <span class="status-badge {% if item.verification_status == 'RESOLVED' %}status-pass{% elif item.verification_status == 'UNRESOLVED' %}status-fail{% else %}status-manual{% endif %}">
+                                {{ item.verification_status }}
+                            </span>
+                        </div>
+                    {% endfor %}
+                    <div class="preview-grid">
+                        <div class="preview-box">
+                            <div class="preview-box-header">Before (Original HTML — Isolated Frame)</div>
+                            <iframe class="preview-frame" title="WCAG 2.4.1 Original HTML Preview" sandbox="" srcdoc="{{ bver.original_html }}"></iframe>
+                        </div>
+                        <div class="preview-box">
+                            <div class="preview-box-header">After (Corrected HTML — Isolated Frame)</div>
+                            <iframe class="preview-frame" title="WCAG 2.4.1 Corrected HTML Preview" sandbox="" srcdoc="{{ bver.corrected_html }}"></iframe>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <!-- ARCHITECTURAL / NON-AUTO-PATCHABLE FAILURES (NEVER DISCARDED) -->
+    {% if unremediable_failures %}
+        <div class="saas-card" id="unremediable-wcag-failures">
+            <div class="card-header">
+                <div>
+                    <h3>Other Detected Failures (Manual / Architectural Remediation)</h3>
+                    <p class="metric-explain">
+                        These {{ unremediable_failures | length }} detected failure(s) require CSS, layout, or semantic edits outside automated element patching.
+                    </p>
+                </div>
+                <a href="/assistant?scan_id={{ scan_state.scan_id }}" class="outline-btn outline-btn-violet">✦ Ask AccessAI How to Fix</a>
+            </div>
+            {% for uf in unremediable_failures %}
+                <div class="priority-issue-item">
+                    <div style="min-width: 0;">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <strong style="font-size: 13.5px; color: var(--ink);">{{ uf.check }}</strong>
+                            {% if uf.wcag_id %}
+                                <span class="status-badge badge-cyan">WCAG {{ uf.wcag_id }} · Level {{ uf.wcag_level }}</span>
+                            {% endif %}
+                            <span class="status-badge status-fail">{{ uf.severity }}</span>
+                            <span class="status-badge status-manual">Manual / Architectural Fix</span>
+                        </div>
+                        <p class="metric-explain" style="margin-top:4px;">{{ uf.evidence }}</p>
+                        {% if uf.recommended_correction %}
+                            <p class="metric-explain" style="margin-top:2px; font-size:12px;">
+                                <strong style="color: var(--ink);">Recommended correction:</strong> {{ uf.recommended_correction }}
+                            </p>
+                        {% endif %}
+                        {% if uf.affected_element %}
+                            <code class="priority-issue-code">{{ uf.affected_element }}</code>
+                        {% endif %}
+                    </div>
+                    <a href="/assistant?scan_id={{ scan_state.scan_id }}" class="outline-btn outline-btn-violet" style="padding: 6px 10px; font-size: 12px; flex-shrink: 0;">Ask AI →</a>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% else %}
+    <div class="saas-card">
+        <div class="card-header">
+            <div>
+                <h3>No Active Website Scan Selected</h3>
+                <p class="metric-explain">
+                    Scan a website on the Scan Website page first to review AI remediation suggestions and verify HTML fixes.
+                </p>
+            </div>
+        </div>
+        <a href="/scan" class="violet-btn">Go to Scan Website →</a>
+    </div>
+{% endif %}
+
+<!-- PERSISTED REMEDIATION AUDIT HISTORY -->
+<div class="saas-card">
+    <div class="card-header">
+        <div>
+            <h3>Audit History</h3>
+            <p class="metric-explain">
+                Preserved verification logs loaded from <code>reports/remediation_history.json</code>.
+            </p>
+        </div>
+    </div>
+
+    {% if remediation_history %}
+        <table class="result-table">
+            <thead>
+                <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Website URL</th>
+                    <th>Summary</th>
+                    <th>Verified Checks</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rec in remediation_history %}
+                <tr>
+                    <td>{{ rec.timestamp }}</td>
+                    <td>{{ rec.url }}</td>
+                    <td>
+                        <span class="status-badge status-pass">{{ rec.summary.resolved }} RESOLVED</span>
+                        <span class="status-badge status-fail">{{ rec.summary.unresolved }} UNRESOLVED</span>
+                        <span class="status-badge status-manual">{{ rec.summary.manual_review }} MANUAL_REVIEW</span>
+                    </td>
+                    <td>
+                        {% for it in rec['items'] %}
+                            <div><strong>{{ it.check }}</strong> → {{ it.verification_status }}</div>
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="metric-explain">No verification history has been recorded yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

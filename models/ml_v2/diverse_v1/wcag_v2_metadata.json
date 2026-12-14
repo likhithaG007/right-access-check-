@@ -1,0 +1,799 @@
+{
+  "schema_version": "2.0.0",
+  "model_name": "Diversified ML V2 Accessibility Random Forest (diverse_v1)",
+  "prediction_scope": "binary_overall_accessibility_screening",
+  "criterion_wise_supported": false,
+  "random_seed": 42,
+  "feature_columns": [
+    "missing_alt_ratio",
+    "unnamed_button_ratio",
+    "unnamed_link_ratio",
+    "unlabeled_field_ratio",
+    "low_contrast_ratio",
+    "min_contrast_ratio",
+    "has_title",
+    "has_language",
+    "has_h1",
+    "has_main_landmark",
+    "has_skip_link",
+    "has_nav_landmark",
+    "region_landmark_count",
+    "heading_skip_count",
+    "empty_heading_count",
+    "fake_heading_warning_count",
+    "tables_missing_th_count",
+    "viewport_zoom_locked",
+    "personal_inputs_missing_autocomplete",
+    "label_in_name_mismatch_count",
+    "iframes_missing_title_count",
+    "videos_missing_captions_count",
+    "positive_tabindex_count",
+    "clickable_non_interactive_count",
+    "focus_outline_hidden_count",
+    "small_target_count",
+    "contrast_checked_count",
+    "dom_measurement_available",
+    "contrast_measurement_available",
+    "missing_contrast_measurements",
+    "missing_dom"
+  ],
+  "feature_count": 31,
+  "excluded_features": [
+    "http_status_code",
+    "load_time"
+  ],
+  "preprocessing": {
+    "missing_value_strategy": "SimpleImputer(strategy='median') fitted strictly on training split",
+    "missing_measurements_preserved_in_dataset": true
+  },
+  "selected_config": {
+    "name": "rf_depth8_sqrt",
+    "n_estimators": 250,
+    "max_depth": 8,
+    "min_samples_leaf": 2,
+    "max_features": "sqrt"
+  },
+  "candidate_cv_comparison": [
+    {
+      "config": {
+        "name": "rf_depth6_sqrt",
+        "n_estimators": 150,
+        "max_depth": 6,
+        "min_samples_leaf": 2,
+        "max_features": "sqrt"
+      },
+      "mean_accuracy": 0.9292,
+      "std_accuracy": 0.0191,
+      "mean_f1_score": 0.9233,
+      "folds_evaluated": 6
+    },
+    {
+      "config": {
+        "name": "rf_depth8_sqrt",
+        "n_estimators": 250,
+        "max_depth": 8,
+        "min_samples_leaf": 2,
+        "max_features": "sqrt"
+      },
+      "mean_accuracy": 0.9528,
+      "std_accuracy": 0.0219,
+      "mean_f1_score": 0.9499,
+      "folds_evaluated": 6
+    },
+    {
+      "config": {
+        "name": "rf_depth10_half",
+        "n_estimators": 200,
+        "max_depth": 10,
+        "min_samples_leaf": 3,
+        "max_features": 0.5
+      },
+      "mean_accuracy": 0.9458,
+      "std_accuracy": 0.023,
+      "mean_f1_score": 0.9421,
+      "folds_evaluated": 6
+    }
+  ],
+  "dataset_summary": {
+    "total_records": 740,
+    "labelled_binary_records": 738,
+    "excluded_manual_or_unlabelled": 2,
+    "source_breakdown": {
+      "synthetic_diverse_html": 720,
+      "project_test_case": 20
+    },
+    "binary_class_distribution": {
+      "PASS": 367,
+      "FAIL": 371
+    },
+    "is_real_world_dataset": false,
+    "wcag_certification": false
+  },
+  "dataset_quality": {
+    "valid": true,
+    "synthetic_diverse_records": 720,
+    "template_count": 12,
+    "per_template_balance": {
+      "contact_support": {
+        "PASS": 30,
+        "FAIL": 30,
+        "total": 60
+      },
+      "data_report": {
+        "PASS": 30,
+        "FAIL": 30,
+        "total": 60
+      },
+      "ecommerce_catalog": {
+        "PASS": 30,
+        "FAIL": 30,
+        "total": 60
+      },
+      "ecommerce_checkout": {
+        "PASS": 30,
+        "FAIL": 30,
+        "total": 60
+      },
+      "informational_gov": {
+        "PASS": 30,
+        "FAIL": 30,
+        "total": 60
+      },
+      "media_showcase": {
+        "PASS": 30,
+        "FAIL": 30,
+        "total": 60
+      },
+      "minimal_component": {
+        "PASS": 30,
+        "FAIL": 30,
+        "total": 60
+      },
+      "nav_portal": {
+        "PASS": 30,
+        "FAIL": 30,
+        "total": 60
+      },
+      "news_article": {
+        "PASS": 30,
+        "FAIL": 30,
+        "total": 60
+      },
+      "registration_portal": {
+        "PASS": 30,
+        "FAIL": 30,
+        "total": 60
+      },
+      "tech_blog": {
+        "PASS": 30,
+        "FAIL": 30,
+        "total": 60
+      },
+      "university_info": {
+        "PASS": 30,
+        "FAIL": 30,
+        "total": 60
+      }
+    },
+    "duplicate_html_pages": 0,
+    "duplicate_feature_rows": 130,
+    "shortcut_label_correlations": {
+      "contrast_checked_count": -0.0103,
+      "has_skip_link": 0.0329,
+      "has_main_landmark": -0.0825
+    },
+    "max_single_feature_abs_corr": 0.2612,
+    "max_single_feature_name": "small_target_count"
+  },
+  "split_summary": {
+    "strategy": "GroupShuffleSplit(test_size=0.25, random_state=42) grouped by template_group",
+    "train_records": 540,
+    "test_records": 180,
+    "train_template_groups": [
+      "data_report",
+      "ecommerce_catalog",
+      "ecommerce_checkout",
+      "informational_gov",
+      "media_showcase",
+      "minimal_component",
+      "nav_portal",
+      "news_article",
+      "university_info"
+    ],
+    "test_template_groups": [
+      "contact_support",
+      "registration_portal",
+      "tech_blog"
+    ]
+  },
+  "evaluation": {
+    "synthetic_holdout": {
+      "support": 180,
+      "class_distribution": {
+        "PASS": 90,
+        "FAIL": 90
+      },
+      "accuracy": 0.95,
+      "precision": 1.0,
+      "recall": 0.9,
+      "f1_score": 0.9474,
+      "confusion_matrix": [
+        [
+          90,
+          0
+        ],
+        [
+          9,
+          81
+        ]
+      ],
+      "confusion_breakdown": {
+        "tn": 90,
+        "fp": 0,
+        "fn": 9,
+        "tp": 81
+      }
+    },
+    "synthetic_group_cv": {
+      "strategy": "GroupKFold(n_splits=6)",
+      "mean_accuracy": 0.9528,
+      "std_accuracy": 0.0219,
+      "mean_f1_score": 0.9499
+    },
+    "per_template_oof": {
+      "contact_support": {
+        "support": 60,
+        "class_distribution": {
+          "PASS": 30,
+          "FAIL": 30
+        },
+        "accuracy": 0.9667,
+        "precision": 1.0,
+        "recall": 0.9333,
+        "f1_score": 0.9655,
+        "confusion_matrix": [
+          [
+            30,
+            0
+          ],
+          [
+            2,
+            28
+          ]
+        ],
+        "confusion_breakdown": {
+          "tn": 30,
+          "fp": 0,
+          "fn": 2,
+          "tp": 28
+        }
+      },
+      "data_report": {
+        "support": 60,
+        "class_distribution": {
+          "PASS": 30,
+          "FAIL": 30
+        },
+        "accuracy": 0.95,
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1_score": 0.9474,
+        "confusion_matrix": [
+          [
+            30,
+            0
+          ],
+          [
+            3,
+            27
+          ]
+        ],
+        "confusion_breakdown": {
+          "tn": 30,
+          "fp": 0,
+          "fn": 3,
+          "tp": 27
+        }
+      },
+      "ecommerce_catalog": {
+        "support": 60,
+        "class_distribution": {
+          "PASS": 30,
+          "FAIL": 30
+        },
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "confusion_matrix": [
+          [
+            30,
+            0
+          ],
+          [
+            0,
+            30
+          ]
+        ],
+        "confusion_breakdown": {
+          "tn": 30,
+          "fp": 0,
+          "fn": 0,
+          "tp": 30
+        }
+      },
+      "ecommerce_checkout": {
+        "support": 60,
+        "class_distribution": {
+          "PASS": 30,
+          "FAIL": 30
+        },
+        "accuracy": 0.9167,
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1_score": 0.9091,
+        "confusion_matrix": [
+          [
+            30,
+            0
+          ],
+          [
+            5,
+            25
+          ]
+        ],
+        "confusion_breakdown": {
+          "tn": 30,
+          "fp": 0,
+          "fn": 5,
+          "tp": 25
+        }
+      },
+      "informational_gov": {
+        "support": 60,
+        "class_distribution": {
+          "PASS": 30,
+          "FAIL": 30
+        },
+        "accuracy": 0.9667,
+        "precision": 1.0,
+        "recall": 0.9333,
+        "f1_score": 0.9655,
+        "confusion_matrix": [
+          [
+            30,
+            0
+          ],
+          [
+            2,
+            28
+          ]
+        ],
+        "confusion_breakdown": {
+          "tn": 30,
+          "fp": 0,
+          "fn": 2,
+          "tp": 28
+        }
+      },
+      "media_showcase": {
+        "support": 60,
+        "class_distribution": {
+          "PASS": 30,
+          "FAIL": 30
+        },
+        "accuracy": 0.9833,
+        "precision": 1.0,
+        "recall": 0.9667,
+        "f1_score": 0.9831,
+        "confusion_matrix": [
+          [
+            30,
+            0
+          ],
+          [
+            1,
+            29
+          ]
+        ],
+        "confusion_breakdown": {
+          "tn": 30,
+          "fp": 0,
+          "fn": 1,
+          "tp": 29
+        }
+      },
+      "minimal_component": {
+        "support": 60,
+        "class_distribution": {
+          "PASS": 30,
+          "FAIL": 30
+        },
+        "accuracy": 0.9667,
+        "precision": 1.0,
+        "recall": 0.9333,
+        "f1_score": 0.9655,
+        "confusion_matrix": [
+          [
+            30,
+            0
+          ],
+          [
+            2,
+            28
+          ]
+        ],
+        "confusion_breakdown": {
+          "tn": 30,
+          "fp": 0,
+          "fn": 2,
+          "tp": 28
+        }
+      },
+      "nav_portal": {
+        "support": 60,
+        "class_distribution": {
+          "PASS": 30,
+          "FAIL": 30
+        },
+        "accuracy": 0.9167,
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1_score": 0.9091,
+        "confusion_matrix": [
+          [
+            30,
+            0
+          ],
+          [
+            5,
+            25
+          ]
+        ],
+        "confusion_breakdown": {
+          "tn": 30,
+          "fp": 0,
+          "fn": 5,
+          "tp": 25
+        }
+      },
+      "news_article": {
+        "support": 60,
+        "class_distribution": {
+          "PASS": 30,
+          "FAIL": 30
+        },
+        "accuracy": 0.9667,
+        "precision": 1.0,
+        "recall": 0.9333,
+        "f1_score": 0.9655,
+        "confusion_matrix": [
+          [
+            30,
+            0
+          ],
+          [
+            2,
+            28
+          ]
+        ],
+        "confusion_breakdown": {
+          "tn": 30,
+          "fp": 0,
+          "fn": 2,
+          "tp": 28
+        }
+      },
+      "registration_portal": {
+        "support": 60,
+        "class_distribution": {
+          "PASS": 30,
+          "FAIL": 30
+        },
+        "accuracy": 0.9167,
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1_score": 0.9091,
+        "confusion_matrix": [
+          [
+            30,
+            0
+          ],
+          [
+            5,
+            25
+          ]
+        ],
+        "confusion_breakdown": {
+          "tn": 30,
+          "fp": 0,
+          "fn": 5,
+          "tp": 25
+        }
+      },
+      "tech_blog": {
+        "support": 60,
+        "class_distribution": {
+          "PASS": 30,
+          "FAIL": 30
+        },
+        "accuracy": 0.95,
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1_score": 0.9474,
+        "confusion_matrix": [
+          [
+            30,
+            0
+          ],
+          [
+            3,
+            27
+          ]
+        ],
+        "confusion_breakdown": {
+          "tn": 30,
+          "fp": 0,
+          "fn": 3,
+          "tp": 27
+        }
+      },
+      "university_info": {
+        "support": 60,
+        "class_distribution": {
+          "PASS": 30,
+          "FAIL": 30
+        },
+        "accuracy": 0.9333,
+        "precision": 1.0,
+        "recall": 0.8667,
+        "f1_score": 0.9286,
+        "confusion_matrix": [
+          [
+            30,
+            0
+          ],
+          [
+            4,
+            26
+          ]
+        ],
+        "confusion_breakdown": {
+          "tn": 30,
+          "fp": 0,
+          "fn": 4,
+          "tp": 26
+        }
+      }
+    },
+    "held_out_project_test_cases": {
+      "support": 18,
+      "class_distribution": {
+        "PASS": 7,
+        "FAIL": 11
+      },
+      "accuracy": 0.9444,
+      "precision": 0.9167,
+      "recall": 1.0,
+      "f1_score": 0.9565,
+      "confusion_matrix": [
+        [
+          6,
+          1
+        ],
+        [
+          0,
+          11
+        ]
+      ],
+      "confusion_breakdown": {
+        "tn": 6,
+        "fp": 1,
+        "fn": 0,
+        "tp": 11
+      }
+    },
+    "synthetic_holdout_fp_examples": [],
+    "synthetic_holdout_fn_examples": [
+      {
+        "record_id": "DIV0173",
+        "template_group": "tech_blog",
+        "primary_issue": "missing_page_title",
+        "prob_fail": 0.4919
+      },
+      {
+        "record_id": "DIV0383",
+        "template_group": "registration_portal",
+        "primary_issue": "missing_form_label",
+        "prob_fail": 0.3753
+      },
+      {
+        "record_id": "DIV0396",
+        "template_group": "registration_portal",
+        "primary_issue": "personal_inputs_missing_autocomplete",
+        "prob_fail": 0.4136
+      },
+      {
+        "record_id": "DIV0397",
+        "template_group": "registration_portal",
+        "primary_issue": "missing_form_label",
+        "prob_fail": 0.3774
+      },
+      {
+        "record_id": "DIV0398",
+        "template_group": "registration_portal",
+        "primary_issue": "missing_form_label",
+        "prob_fail": 0.3838
+      }
+    ],
+    "benchmark_fp_examples": [
+      {
+        "record_id": "TC017",
+        "primary_issue": "2.4.4",
+        "prob_fail": 0.6047,
+        "contrast_checked_count": 3,
+        "has_skip_link": 0
+      }
+    ],
+    "benchmark_fn_examples": [],
+    "previous_five_fp_tracking": [
+      {
+        "record_id": "TC011",
+        "wcag_criterion": "4.1.2",
+        "expected_status": "PASS",
+        "orig_v2_pred": "FAIL",
+        "orig_v2_prob_fail": 0.8604,
+        "diverse_v1_pred": "PASS",
+        "diverse_v1_prob_fail": 0.2777,
+        "corrected": true
+      },
+      {
+        "record_id": "TC015",
+        "wcag_criterion": "4.1.2",
+        "expected_status": "PASS",
+        "orig_v2_pred": "FAIL",
+        "orig_v2_prob_fail": 0.8604,
+        "diverse_v1_pred": "PASS",
+        "diverse_v1_prob_fail": 0.2777,
+        "corrected": true
+      },
+      {
+        "record_id": "TC016",
+        "wcag_criterion": "3.3.2",
+        "expected_status": "PASS",
+        "orig_v2_pred": "FAIL",
+        "orig_v2_prob_fail": 0.8604,
+        "diverse_v1_pred": "PASS",
+        "diverse_v1_prob_fail": 0.4491,
+        "corrected": true
+      },
+      {
+        "record_id": "TC017",
+        "wcag_criterion": "2.4.4",
+        "expected_status": "PASS",
+        "orig_v2_pred": "FAIL",
+        "orig_v2_prob_fail": 0.8604,
+        "diverse_v1_pred": "FAIL",
+        "diverse_v1_prob_fail": 0.6047,
+        "corrected": false
+      },
+      {
+        "record_id": "TC018",
+        "wcag_criterion": "3.3.2",
+        "expected_status": "PASS",
+        "orig_v2_pred": "FAIL",
+        "orig_v2_prob_fail": 0.8604,
+        "diverse_v1_pred": "PASS",
+        "diverse_v1_prob_fail": 0.4401,
+        "corrected": true
+      }
+    ],
+    "real_world_accuracy_established": false
+  },
+  "comparison_with_original_v2": {
+    "original_phase_b_v2": {
+      "train_records": 404,
+      "template_count": 10,
+      "synthetic_holdout_accuracy": 1.0,
+      "synthetic_cv_mean_accuracy": 1.0,
+      "benchmark_accuracy": 0.7222,
+      "benchmark_f1": 0.8148,
+      "benchmark_confusion_matrix": [
+        [
+          2,
+          5
+        ],
+        [
+          0,
+          11
+        ]
+      ]
+    },
+    "diversified_phase_b12_v2": {
+      "train_records": 540,
+      "template_count": 12,
+      "synthetic_holdout_accuracy": 0.95,
+      "synthetic_cv_mean_accuracy": 0.9528,
+      "benchmark_accuracy": 0.9444,
+      "benchmark_f1": 0.9565,
+      "benchmark_confusion_matrix": [
+        [
+          6,
+          1
+        ],
+        [
+          0,
+          11
+        ]
+      ]
+    }
+  },
+  "top_feature_importances": [
+    {
+      "feature": "small_target_count",
+      "importance": 0.1071
+    },
+    {
+      "feature": "unnamed_button_ratio",
+      "importance": 0.0989
+    },
+    {
+      "feature": "positive_tabindex_count",
+      "importance": 0.0967
+    },
+    {
+      "feature": "empty_heading_count",
+      "importance": 0.0714
+    },
+    {
+      "feature": "viewport_zoom_locked",
+      "importance": 0.0601
+    },
+    {
+      "feature": "label_in_name_mismatch_count",
+      "importance": 0.0589
+    },
+    {
+      "feature": "unnamed_link_ratio",
+      "importance": 0.0543
+    },
+    {
+      "feature": "low_contrast_ratio",
+      "importance": 0.054
+    },
+    {
+      "feature": "heading_skip_count",
+      "importance": 0.0537
+    },
+    {
+      "feature": "has_h1",
+      "importance": 0.0519
+    },
+    {
+      "feature": "min_contrast_ratio",
+      "importance": 0.0477
+    },
+    {
+      "feature": "clickable_non_interactive_count",
+      "importance": 0.0435
+    },
+    {
+      "feature": "missing_alt_ratio",
+      "importance": 0.0413
+    },
+    {
+      "feature": "has_language",
+      "importance": 0.0405
+    },
+    {
+      "feature": "has_title",
+      "importance": 0.0358
+    }
+  ],
+  "limitations": [
+    "Trained on diversified synthetic multi-template HTML pages; real-world web generalization is not established.",
+    "Binary PASS/FAIL overall screening only; 55-criterion multi-label training data is still not available.",
+    "Not a WCAG 2.2 compliance certification; static DOM hints cannot prove runtime keyboard or manual criteria."
+  ],
+  "trained_at_utc": "2026-12-14T05:46:11.560028+00:00"
+}

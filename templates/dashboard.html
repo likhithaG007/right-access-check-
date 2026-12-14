@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+
+{% block title %}Right Access Check AI — Analytics Dashboard{% endblock %}
+{% block page_title %}Analytics Dashboard{% endblock %}
+
+{% block content %}
+<!-- TRUE HEALTH OVERVIEW HEADER (DETAILED REPORTS REMAIN ON SCAN RESULTS) -->
+<div class="page-header-bar">
+    <div class="page-header-title-wrap">
+        <div class="page-header-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        </div>
+        <div>
+            <h1>Analytics Dashboard</h1>
+            <p>Overall website accessibility health, priority corrections, and session trends.</p>
+        </div>
+    </div>
+
+    <div class="quick-action-row" style="margin-top: 0;">
+        <a href="/scan" class="violet-btn">+ Scan New Website</a>
+        {% if prediction_result %}
+            <a href="/scan?scan_id={{ prediction_result.scan_id }}" class="outline-btn">Full Scan Report</a>
+            <a href="/assistant?scan_id={{ prediction_result.scan_id }}" class="outline-btn outline-btn-violet">✦ AI Assistant</a>
+            <a href="/remediation?scan_id={{ prediction_result.scan_id }}" class="outline-btn">⚙ Remediation Center</a>
+        {% else %}
+            <a href="/assistant" class="outline-btn outline-btn-violet">✦ AI Assistant</a>
+            <a href="/remediation" class="outline-btn">⚙ Remediation Center</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if message %}
+    <div class="result-message {% if success %}result-success{% else %}result-error{% endif %}" style="margin-bottom: 16px;">
+        {{ message }}
+    </div>
+{% endif %}
+
+{% if prediction_result and analytics %}
+    <!-- TOP KPI OVERVIEW ACROSS SESSION SCANS -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-icon-badge kpi-icon-violet">▤</span>
+                <span class="kpi-label">Total Scans</span>
+            </div>
+            <div class="kpi-value">{{ total_scans }}</div>
+            <div class="kpi-desc">Completed sessions</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-icon-badge kpi-icon-teal">✓</span>
+                <span class="kpi-label">Passed Checks</span>
+            </div>
+            <div class="kpi-value kpi-pass">{{ analytics.total_passed }}</div>
+            <div class="kpi-desc">Across completed scans</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-icon-badge kpi-icon-red">✕</span>
+                <span class="kpi-label">Failed Checks</span>
+            </div>
+            <div class="kpi-value kpi-fail">{{ analytics.total_failed }}</div>
+            <div class="kpi-desc">Requires correction</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-icon-badge kpi-icon-violet">!</span>
+                <span class="kpi-label">Accessibility Issues</span>
+            </div>
+            <div class="kpi-value kpi-total">{{ analytics.total_issues }}</div>
+            <div class="kpi-desc">Failed + manual review</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-icon-badge kpi-icon-amber">▲</span>
+                <span class="kpi-label">Manual Reviews</span>
+            </div>
+            <div class="kpi-value kpi-manual">{{ analytics.total_manual }}</div>
+            <div class="kpi-desc">Human verification</div>
+        </div>
+    </div>
+
+    <!-- OVERALL ACCESSIBILITY HEALTH + WHAT NEEDS ATTENTION -->
+    <div class="dashboard-two-col">
+        <div class="saas-card" style="margin-bottom: 0;">
+            <div class="card-header">
+                <div>
+                    <h2>Overall Accessibility Health</h2>
+                    <p class="metric-explain">Aggregate pass rate and severity breakdown across your scans.</p>
+                </div>
+                <span class="status-badge {% if prediction_result.status == 'PASS' %}status-pass pass-status{% elif prediction_result.status == 'NOT_APPLICABLE' %}badge-blue{% else %}status-fail fail-status{% endif %}">
+                    Latest ML: {{ prediction_result.status }}
+                </span>
+            </div>
+
+            <div class="scan-overall-grid">
+                <div class="scan-score-ring" style="--pct: {{ analytics.health_score if analytics.health_score is not none else 0 }};">
+                    <div class="scan-score-inner">
+                        {% if analytics.health_score is not none %}
+                            <strong>{{ analytics.health_score }}%</strong>
+                            <span>Health Score</span>
+                        {% else %}
+                            <strong>N/A</strong>
+                            <span>Health Score</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div>
+                    <div style="font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px;">
+                        Issues by Priority Level
+                    </div>
+                    <div class="priority-level-row">
+                        <span class="priority-pill priority-critical">
+                            Critical: <strong>{{ analytics.priority_counts.Critical }}</strong>
+                        </span>
+                        <span class="priority-pill priority-high">
+                            High: <strong>{{ analytics.priority_counts.High }}</strong>
+                        </span>
+                        <span class="priority-pill priority-medium">
+                            Medium: <strong>{{ analytics.priority_counts.Medium }}</strong>
+                        </span>
+                    </div>
+
+                    <p class="results-note" style="margin-top: 12px;">
+                        Latest scan ML screening ({{ prediction_result.website_url }}):
+                        {% if prediction_result.status in ('PASS', 'FAIL') %}
+                            <strong>{{ prediction_result.pass_probability }}% PASS</strong> ·
+                            <strong>{{ prediction_result.fail_probability }}% FAIL</strong>.
+                        {% else %}
+                            <strong>{{ prediction_result.status }}</strong> ({{ prediction_result.ml_unavailable_reason or 'Not run for non-HTML source code' }}).
+                        {% endif %}
+                        This prediction is based on the existing Random Forest model and is not a WCAG certification.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="saas-card" style="margin-bottom: 0;">
+            <div class="card-header">
+                <div>
+                    <h2>What needs attention?</h2>
+                    <p class="metric-explain">Real summary of where accessibility improvements will help most.</p>
+                </div>
+            </div>
+
+            {% if analytics.attention_items %}
+                <div class="insights-list">
+                    {% for item in analytics.attention_items %}
+                        <div class="insight-item">
+                            <span class="insight-dot" aria-hidden="true"></span>
+                            <span>{{ item }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% if analytics.wcag_summary %}
+                {% set ws = analytics.wcag_summary %}
+                <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                        <strong style="font-size: 13px; color: var(--ink);">WCAG 2.2 Level A &amp; AA Criterion Coverage</strong>
+                        <span class="status-badge badge-purple">
+                            Level A: {{ ws.level_a_automated }}/{{ ws.level_a_total }} · Level AA: {{ ws.level_aa_automated }}/{{ ws.level_aa_total }} ({{ ws.automated_coverage_pct }}% auto)
+                        </span>
+                    </div>
+                    <div class="priority-level-row">
+                        <span class="status-badge status-pass">Passed: {{ ws.passed_criteria }}</span>
+                        <span class="status-badge status-fail">Failed: {{ ws.failed_criteria }}</span>
+                        <span class="status-badge status-manual">Manual Pre-checked: {{ ws.manual_review_checked }}</span>
+                        <span class="status-badge badge-blue">Not Evaluated Auto: {{ ws.not_evaluated_criteria }}</span>
+                    </div>
+                    <p class="results-note" style="margin-top: 6px; font-size: 11.5px;">
+                        Mutually exclusive breakdown ({{ ws.passed_criteria }} + {{ ws.failed_criteria }} + {{ ws.manual_review_checked }} + {{ ws.not_evaluated_criteria }} = {{ ws.total_criteria }} active WCAG 2.2 A/AA criteria). Coverage is not WCAG conformance.
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- PROMINENT TOP CORRECTIONS NEEDED (TOP 5 PRIORITIZED ISSUES) -->
+    <div class="saas-card corrections-spotlight">
+        <div class="card-header">
+            <div>
+                <h2>Top Corrections Needed</h2>
+                <p class="metric-explain">
+                    Top {{ analytics.top_corrections | length }} most important issues prioritized by Critical, High, and Medium severity.
+                </p>
+            </div>
+            <a href="/remediation?scan_id={{ prediction_result.scan_id }}" class="violet-btn" style="padding: 9px 16px; font-size: 13px;">
+                Open Remediation Center →
+            </a>
+        </div>
+
+        {% if analytics.top_corrections %}
+            {% for corr in analytics.top_corrections %}
+                <div class="correction-item-row">
+                    <div style="min-width: 0;">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                            <span class="priority-pill priority-{{ corr.severity | lower }}">{{ corr.severity }}</span>
+                            {% if corr.wcag_id %}
+                                <span class="status-badge badge-purple">WCAG {{ corr.wcag_id }} · Level {{ corr.wcag_level }}</span>
+                            {% endif %}
+                            <strong style="font-size: 14.5px; color: var(--ink);">{{ corr.check }}</strong>
+                            <span style="font-size: 12px; color: var(--cyan); font-weight: 600;">{{ corr.website_host }}</span>
+                        </div>
+                        <p class="metric-explain" style="margin-top: 2px;">
+                            <strong style="color: var(--ink);">Why it matters:</strong> {{ corr.why_it_matters }}
+                        </p>
+                        {% if corr.recommended_correction %}
+                            <p class="metric-explain" style="margin-top: 2px; font-size: 12px;">
+                                <strong style="color: var(--ink);">Recommended correction:</strong> {{ corr.recommended_correction }}
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    <div style="display:flex; gap:8px; flex-shrink:0; align-items:center;">
+                        <a href="{{ corr.remediation_url }}" class="violet-btn" style="padding: 8px 14px; font-size: 12.5px;">
+                            Fix in Remediation Center →
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="remediation-alert remediation-info">
+                No automated accessibility failures require correction across completed scans. Review manual items on the Scan Results page.
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- OVERALL CHARTS: ISSUE DISTRIBUTION + SCAN TRENDS -->
+    <div class="charts-grid">
+        <div class="saas-card" style="margin-bottom: 0;">
+            <div class="card-header">
+                <div>
+                    <h3>Issue Distribution</h3>
+                    <p class="metric-explain">Detected issue categories across completed scans.</p>
+                </div>
+            </div>
+
+            <div
+                id="issueDistributionChart"
+                data-issues='{{ analytics.issue_distribution | tojson }}'
+            ></div>
+        </div>
+
+        <div class="saas-card" style="margin-bottom: 0;">
+            <div class="card-header">
+                <div>
+                    <h3>Scan Trends</h3>
+                    <p class="metric-explain">Accessibility health score (%) across recent scans.</p>
+                </div>
+            </div>
+
+            <div
+                id="scanTrendsChart"
+                data-trends='{{ analytics.scan_trends | tojson }}'
+            ></div>
+        </div>
+    </div>
+
+    <!-- COMPACT RECENT SCAN ACTIVITY -->
+    <div class="saas-card">
+        <div class="card-header">
+            <div>
+                <h3>Recent Scan Activity</h3>
+                <p class="metric-explain">Open full analyzer reports on Scan Results, ask AccessAI, or launch fixes.</p>
+            </div>
+        </div>
+
+        {% if recent_scans %}
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>Website</th>
+                        <th>ML Status</th>
+                        <th>Issues</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in recent_scans %}
+                    <tr>
+                        <td>{{ item.website_url }}</td>
+                        <td>
+                            <span class="status-badge {% if item.status == 'PASS' %}status-pass{% else %}status-fail{% endif %}">
+                                {{ item.status }}
+                            </span>
+                        </td>
+                        <td>{{ item.issue_count }}</td>
+                        <td>{{ item.scan_date }}</td>
+                        <td>
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                <a href="/scan?scan_id={{ item.scan_id }}" class="outline-btn" style="padding: 4px 9px; font-size: 11px;">Scan Report</a>
+                                <a href="/assistant?scan_id={{ item.scan_id }}" class="outline-btn outline-btn-violet" style="padding: 4px 9px; font-size: 11px;">Ask AI</a>
+                                <a href="/remediation?scan_id={{ item.scan_id }}" class="outline-btn" style="padding: 4px 9px; font-size: 11px;">Remediate</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+
+{% else %}
+    <!-- EMPTY OVERVIEW STATE -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-icon-badge kpi-icon-violet">▤</span><span class="kpi-label">Total Scans</span></div>
+            <div class="kpi-value">{{ total_scans }}</div>
+            <div class="kpi-desc">Session scans</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-icon-badge kpi-icon-teal">✓</span><span class="kpi-label">Passed Checks</span></div>
+            <div class="kpi-value kpi-pass">0</div>
+            <div class="kpi-desc">Automated passes</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-icon-badge kpi-icon-red">✕</span><span class="kpi-label">Failed Checks</span></div>
+            <div class="kpi-value kpi-fail">0</div>
+            <div class="kpi-desc">Requires correction</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-icon-badge kpi-icon-violet">!</span><span class="kpi-label">Accessibility Issues</span></div>
+            <div class="kpi-value kpi-total">0</div>
+            <div class="kpi-desc">Failed + manual review</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-icon-badge kpi-icon-amber">▲</span><span class="kpi-label">Manual Reviews</span></div>
+            <div class="kpi-value kpi-manual">0</div>
+            <div class="kpi-desc">Human verification</div>
+        </div>
+    </div>
+
+    <div class="saas-card">
+        <div class="card-header">
+            <div>
+                <h2>No Completed Scans Yet</h2>
+                <p class="metric-explain">
+                    Scan a website on the Scan Website page to view your overall health score, top corrections needed,
+                    issue distribution, and scan trends.
+                </p>
+            </div>
+        </div>
+        <div class="quick-action-row">
+            <a href="/scan" class="violet-btn">Start Website Scan →</a>
+            <a href="/assistant" class="outline-btn outline-btn-violet">Open AI Assistant</a>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

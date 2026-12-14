@@ -1,0 +1,970 @@
+{% extends "base.html" %}
+
+{% block title %}Right Access Check AI — Scan Website{% endblock %}
+{% block page_title %}Scan Website{% endblock %}
+
+{% block content %}
+{% set initial_tab = 'html' if (offer_supplied_html or active_input_tab == 'html') else 'url' %}
+<div class="saas-card">
+    <div class="scan-hero-card">
+        <div style="min-width: 0;">
+            <h1 style="font-size: 28px; color: var(--navy); margin-bottom: 6px;">Scan Your Website</h1>
+            <p class="metric-explain" style="font-size: 14px; margin-bottom: 14px;">
+                Analyze a live webpage with headless Chromium or paste source code (HTML, React JSX/TSX, JS, TS, Vue, Svelte, Angular, CSS)
+                for static accessibility and coverage-scoped evaluation.
+            </p>
+
+            <div class="scan-mode-tabs" role="tablist" aria-label="Scan Input Mode" data-scan-mode-tabs>
+                <button
+                    type="button"
+                    role="tab"
+                    id="tab-live-url"
+                    class="scan-mode-tab {% if initial_tab == 'url' %}active{% endif %}"
+                    aria-selected="{{ 'true' if initial_tab == 'url' else 'false' }}"
+                    aria-controls="panel-live-url"
+                    data-scan-tab="url"
+                    tabindex="{{ '0' if initial_tab == 'url' else '-1' }}"
+                >
+                    <span aria-hidden="true">🌐</span> Live Website URL
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    id="tab-paste-html"
+                    class="scan-mode-tab {% if initial_tab == 'html' %}active{% endif %}"
+                    aria-selected="{{ 'true' if initial_tab == 'html' else 'false' }}"
+                    aria-controls="panel-paste-html"
+                    data-scan-tab="html"
+                    tabindex="{{ '0' if initial_tab == 'html' else '-1' }}"
+                >
+                    <span aria-hidden="true">&lt;/&gt;</span> Paste Source Code
+                </button>
+            </div>
+
+            <div
+                id="panel-live-url"
+                role="tabpanel"
+                aria-labelledby="tab-live-url"
+                class="scan-mode-panel"
+                {% if initial_tab != 'url' %}hidden{% endif %}
+            >
+                <form method="POST" action="/scan" data-scan-form autocomplete="off">
+                    <input type="hidden" name="scan_mode" value="live_url">
+                    <label for="website" class="scanner-label" style="position: absolute; left: -9999px;">Website URL</label>
+                    <div class="scan-input-bar">
+                        <span style="color: var(--violet); font-weight: 700;" aria-hidden="true">🔗</span>
+                        <input
+                            type="url"
+                            id="website"
+                            name="website"
+                            placeholder="https://example.com"
+                            value="{{ website_url }}"
+                            autocomplete="off"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            required
+                        >
+                        <button type="button" class="btn-outline" data-clear-url title="Clear URL input" style="padding: 8px 12px; font-size: 0.85rem;">
+                            Clear
+                        </button>
+                        <button type="submit" class="violet-btn">
+                            Analyse Website →
+                        </button>
+                    </div>
+
+                    <div class="loading-banner" data-loading-banner role="status" aria-live="polite">
+                        <div class="scan-spinner" aria-hidden="true"></div>
+                        <div>
+                            <div>Scanning in progress... Please wait while the page is crawled and analyzed.</div>
+                            <div class="scan-steps-status" data-scan-progress-step>Starting Playwright browser crawl...</div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div
+                id="panel-paste-html"
+                role="tabpanel"
+                aria-labelledby="tab-paste-html"
+                class="scan-mode-panel"
+                {% if initial_tab != 'html' %}hidden{% endif %}
+            >
+                {% set active_lang = selected_language or 'html' %}
+                <form method="POST" action="/scan" enctype="multipart/form-data" class="paste-html-form" data-html-scan-form autocomplete="off">
+                    <input type="hidden" name="scan_mode" value="source_code">
+                    <script type="application/json" id="sourceLangMetaJson">{{ (supported_languages or []) | tojson }}</script>
+
+                    <div class="html-safety-note">
+                        Static source-code parsing only — pasted code and scripts are never executed, and external URLs referenced in source files are never fetched.
+                    </div>
+
+                    <div class="html-meta-grid">
+                        <div>
+                            <label for="source_language" class="html-field-label" style="display:block; margin-bottom:5px;">
+                                Language / Framework
+                            </label>
+                            <select id="source_language" name="source_language" class="html-text-input" data-source-language>
+                                {% for lang in (supported_languages or []) %}
+                                    <option value="{{ lang.key }}" {% if active_lang == lang.key %}selected{% endif %}>
+                                        {{ lang.label }} ({{ lang.extensions | join(', ') }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="source_label" class="html-field-label" style="display:block; margin-bottom:5px;">
+                                Source / Component Label (Optional)
+                            </label>
+                            <input
+                                type="text"
+                                id="source_label"
+                                name="source_label"
+                                class="html-text-input"
+                                value="{{ source_label or '' }}"
+                                placeholder="e.g., Navbar.tsx / theme.css / portal.html"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="source-coverage-box" data-source-coverage-box>
+                        {% for lang in (supported_languages or []) if lang.key == active_lang %}
+                            <strong>Analysis Coverage ({{ lang.label }}):</strong>
+                            <span>{{ lang.coverage_summary }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <div>
+                        <div class="html-textarea-header">
+                            <label for="supplied_html" class="html-field-label" data-source-code-label>
+                                {% for lang in (supported_languages or []) if lang.key == active_lang %}{{ lang.label }}{% endfor %} Source Code
+                            </label>
+                            <div class="html-textarea-meta">
+                                <span data-html-char-count>0 characters</span>
+                                <button type="button" class="btn-outline" data-clear-html title="Clear source code input" style="padding: 4px 10px; font-size: 0.78rem;">
+                                    Clear
+                                </button>
+                            </div>
+                        </div>
+                        <textarea
+                            id="supplied_html"
+                            name="supplied_html"
+                            rows="11"
+                            class="html-code-textarea"
+                            spellcheck="false"
+                            placeholder="Paste complete HTML, React JSX/TSX, JavaScript, TypeScript, Vue, Svelte, Angular template, or CSS code here..."
+                        >{{ supplied_html_text or '' }}</textarea>
+                    </div>
+
+                    <div>
+                        <label for="html_file" class="metric-explain html-field-sublabel" data-source-file-label>
+                            Or Upload Supported Source File (Optional · Max 2 MB)
+                        </label>
+                        <input
+                            type="file"
+                            id="html_file"
+                            name="html_file"
+                            class="html-file-input"
+                            data-source-file-input
+                            accept=".html,.htm,.jsx,.tsx,.js,.mjs,.cjs,.ts,.mts,.cts,.vue,.svelte,.css,text/html,text/css"
+                        >
+                    </div>
+
+                    <div class="html-submit-row">
+                        <span class="metric-explain" style="font-size: 12px;">
+                            Need full rendered DOM, computed color contrast &amp; load speed? Switch to <strong>Live Website URL</strong>.
+                        </span>
+                        <button type="submit" class="violet-btn">
+                            Analyze Source Code →
+                        </button>
+                    </div>
+
+                    <div class="loading-banner" data-loading-banner role="status" aria-live="polite">
+                        <div class="scan-spinner" aria-hidden="true"></div>
+                        <div>
+                            <div>Running static source-code analysis...</div>
+                            <div class="scan-steps-status" data-scan-progress-step>Validating syntax and running language-specific accessibility checks...</div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            {% if message %}
+                <div class="result-message {% if success %}result-success{% else %}result-error{% endif %}">
+                    {{ message }}
+                </div>
+            {% endif %}
+        </div>
+
+        <div aria-hidden="true" style="max-width: 190px; align-self: start;">
+            <svg viewBox="0 0 210 150" fill="none" xmlns="http://www.w3.org/2000/svg" width="185">
+                <rect x="12" y="14" width="150" height="106" rx="12" fill="#191D36" stroke="#8B5CF6" stroke-width="2"/>
+                <rect x="12" y="14" width="150" height="24" rx="12" fill="#222747"/>
+                <circle cx="28" cy="26" r="4" fill="#F43F5E"/>
+                <circle cx="42" cy="26" r="4" fill="#F59E0B"/>
+                <circle cx="56" cy="26" r="4" fill="#10B981"/>
+                <rect x="28" y="52" width="76" height="8" rx="4" fill="#8B5CF6"/>
+                <rect x="28" y="68" width="110" height="7" rx="3.5" fill="#3B82F6" fill-opacity="0.6"/>
+                <rect x="28" y="83" width="90" height="7" rx="3.5" fill="#222747"/>
+                <rect x="28" y="98" width="60" height="7" rx="3.5" fill="#222747"/>
+                <circle cx="144" cy="96" r="32" fill="#101326" stroke="#22D3EE" stroke-width="4"/>
+                <path d="M167 119l24 22" stroke="#8B5CF6" stroke-width="6" stroke-linecap="round"/>
+            </svg>
+        </div>
+    </div>
+</div>
+
+{% if not prediction_result %}
+<div class="scan-mini-cards">
+    <div class="scan-mini-card">
+        <div class="scan-mini-icon" aria-hidden="true">⚡</div>
+        <h3>Comprehensive Scan</h3>
+        <p>Accessibility, usability &amp; performance evaluated in a single crawl.</p>
+    </div>
+    <div class="scan-mini-card">
+        <div class="scan-mini-icon" aria-hidden="true">▤</div>
+        <h3>ML Screening</h3>
+        <p>Predicts accessibility risk patterns using 16 extracted webpage features.</p>
+    </div>
+    <div class="scan-mini-card">
+        <div class="scan-mini-icon" aria-hidden="true">✓</div>
+        <h3>Actionable Fixes</h3>
+        <p>Send findings straight to AccessAI Assistant or Remediation Center.</p>
+    </div>
+</div>
+{% endif %}
+
+{% if prediction_result and report_summary %}
+    {% set acc_sum = prediction_result.accessibility_summary %}
+    {% set usa_sum = prediction_result.usability_summary %}
+    {% set perf_sum = prediction_result.performance_summary %}
+
+    <!-- SECTION 1: OVERALL AUDIT RESULT -->
+    <div class="saas-card">
+        <div class="card-header">
+            <div>
+                <h2>Overall Audit Result</h2>
+                <p class="metric-explain">
+                    {% if prediction_result.scan_source == 'source_code' %}
+                        Source: <strong>{{ prediction_result.submitted_url }}</strong>
+                        · Type: <strong>{{ prediction_result.scan_method }}</strong>
+                        {% if report_summary.source_code_meta and report_summary.source_code_meta.source_filename %}
+                            · File: <code>{{ report_summary.source_code_meta.source_filename }}</code>
+                        {% endif %}
+                    {% elif prediction_result.scan_source == 'supplied_html' %}
+                        Source: <strong>{{ prediction_result.submitted_url }}</strong>
+                        · Method: <strong>{{ prediction_result.scan_method or 'User-Supplied HTML / Authorized Export' }}</strong>
+                    {% else %}
+                        Submitted: <strong>{{ prediction_result.submitted_url or prediction_result.website_url }}</strong>
+                        {% if prediction_result.redirected and prediction_result.final_url %}
+                            · Final URL (Redirected): <strong>{{ prediction_result.final_url }}</strong>
+                        {% endif %}
+                        · HTTP {{ prediction_result.http_status_code or report_summary.status_code or 200 }}
+                        · Method: <strong>{{ prediction_result.scan_method or 'Playwright Chromium Browser' }}</strong>
+                    {% endif %}
+                    · Scan ID: <code>{{ prediction_result.scan_id[:8] }}</code>
+                </p>
+                {% if prediction_result.analyzers_executed %}
+                    <p class="metric-explain" style="font-size: 11.5px; margin-top: 2px;">
+                        Analyzers run: {{ prediction_result.analyzers_executed | join(' · ') }}
+                    </p>
+                {% endif %}
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <span class="status-badge {% if prediction_result.scan_source in ('supplied_html', 'source_code') %}status-manual{% else %}badge-purple{% endif %}">
+                    {% if prediction_result.scan_source == 'source_code' %}
+                        Static Source Code ({{ report_summary.source_code_meta.selected_language_label if report_summary.source_code_meta else 'Code' }})
+                    {% elif prediction_result.scan_source == 'supplied_html' %}
+                        Supplied HTML Scan
+                    {% else %}
+                        Live Website Scan
+                    {% endif %}
+                </span>
+                {% if report_summary.http_error_status %}
+                    <span class="status-badge status-fail">
+                        Target HTTP {{ report_summary.http_error_status }} Error
+                    </span>
+                {% endif %}
+                <span class="status-badge {% if prediction_result.status == 'PASS' %}status-pass pass-status{% elif prediction_result.status == 'NOT_APPLICABLE' %}badge-blue{% else %}status-fail fail-status{% endif %}">
+                    ML Prediction: {{ prediction_result.status }} (V1 Baseline)
+                </span>
+            </div>
+        </div>
+
+        {% if report_summary.http_error_status %}
+            <div class="remediation-alert remediation-error" style="margin-bottom: 14px;">
+                <strong>Target Website Load Error (HTTP {{ report_summary.http_error_status }}):</strong>
+                The requested URL returned an HTTP {{ report_summary.http_error_status }} response instead of a valid page.
+                Analysis results below inspect the error page HTML returned by the server.
+            </div>
+        {% endif %}
+
+        <div class="scan-overall-grid">
+            <div class="scan-score-ring" style="--pct: {{ report_summary.pass_rate if report_summary.pass_rate is not none else 0 }};">
+                <div class="scan-score-inner">
+                    {% if report_summary.pass_rate is not none %}
+                        <strong>{{ report_summary.pass_rate }}%</strong>
+                        <span>Pass Rate</span>
+                    {% else %}
+                        <strong>N/A</strong>
+                        <span>Pass Rate</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div>
+                <div class="summary-grid" style="margin-bottom: 12px;">
+                    <div class="summary-pill pass-pill">Passed Checks: {{ acc_sum.pass }}</div>
+                    <div class="summary-pill fail-pill">Failed Checks: {{ acc_sum.fail }}</div>
+                    <div class="summary-pill" style="background:rgba(139,92,246,0.16); color:#DDD6FE; border-color:rgba(139,92,246,0.35);">Issues Detected: {{ report_summary.total_issues }}</div>
+                    <div class="summary-pill manual-pill">Manual Review: {{ acc_sum.manual }}</div>
+                    {% if acc_sum.not_evaluated | default(0) > 0 %}
+                        <div class="summary-pill badge-blue">Not Evaluated: {{ acc_sum.not_evaluated }}</div>
+                    {% endif %}
+                </div>
+
+                {% if prediction_result.status in ('PASS', 'FAIL') %}
+                    <div class="probability-grid" style="margin-bottom: 8px;">
+                        <div class="probability-row" style="margin-bottom: 0;">
+                            <strong>V1 Baseline ML PASS probability: {{ prediction_result.pass_probability }}%</strong>
+                            <div class="probability-bar">
+                                <div class="pass-bar" style="width: {{ prediction_result.pass_probability }}%"></div>
+                            </div>
+                        </div>
+                        <div class="probability-row" style="margin-bottom: 0;">
+                            <strong>V1 Baseline ML FAIL probability: {{ prediction_result.fail_probability }}%</strong>
+                            <div class="probability-bar">
+                                <div class="fail-bar" style="width: {{ prediction_result.fail_probability }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="results-note" style="margin-top: 6px;">
+                        Existing V1 16-feature Synthetic Random Forest baseline trained on generated webpages. Synthetic evaluation
+                        results do not represent real-world accuracy, and ML output is not WCAG certification.
+                    </p>
+                {% else %}
+                    <div class="remediation-alert remediation-info" style="margin-top: 8px;">
+                        <strong>V1 Baseline ML Not Applicable:</strong>
+                        {{ prediction_result.ml_unavailable_reason or 'ML webpage prediction requires complete HTML webpage features.' }}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if report_summary.source_code_meta %}
+    {% set sm = report_summary.source_code_meta %}
+    <div class="saas-card" data-source-coverage-card>
+        <div class="card-header" style="margin-bottom: 10px;">
+            <div>
+                <h3>Static Source Code Coverage &amp; Limitations ({{ sm.selected_language_label }})</h3>
+                <p class="metric-explain">
+                    <strong>Analysis Type:</strong> {{ sm.analysis_type }}
+                    {% if sm.source_filename %} · <strong>File:</strong> <code>{{ sm.source_filename }}</code>{% endif %}
+                </p>
+            </div>
+            <span class="status-badge badge-cyan">Partial Coverage (Static)</span>
+        </div>
+
+        <div class="source-coverage-columns">
+            <div class="source-scope-panel">
+                <strong style="font-size: 13px; color: var(--success);">Supported Checks Evaluated</strong>
+                <ul class="analysis-bullet-list">
+                    {% for chk in sm.supported_checks %}
+                        <li>{{ chk }}</li>
+                    {% else %}
+                        <li>No static checks matched in this snippet.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="source-scope-panel">
+                <strong style="font-size: 13px; color: var(--warning);">Unsupported / Runtime Checks (NOT_EVALUATED or MANUAL_REVIEW)</strong>
+                <ul class="analysis-bullet-list">
+                    {% for chk in sm.unsupported_checks %}
+                        <li>{{ chk }}</li>
+                    {% endfor %}
+                    {% for req in sm.manual_review_requirements %}
+                        <li>{{ req }}</li>
+                    {% endfor %}
+                    {% if not sm.unsupported_checks and not sm.manual_review_requirements %}
+                        <li>None</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+        <p class="results-note" style="margin-top: 10px;">
+            <strong>Recommendation:</strong> Static source code inspection cannot verify complete WCAG 2.2 AA conformance.
+            Use <strong>Live Website URL</strong> mode against the running page for rendered DOM contrast, keyboard focus order, usability, and load speed.
+        </p>
+    </div>
+    {% endif %}
+
+    {% set ml_v2 = prediction_result.ml_v2_prediction %}
+    {% if ml_v2 %}
+    <!-- EXPERIMENTAL ML V2 PREDICTION (SHADOW MODE) -->
+    <div class="saas-card" data-ml-v2-section>
+        <div class="card-header">
+            <div>
+                <h3>Experimental ML V2 Prediction</h3>
+                <p class="metric-explain">
+                    Shadow-mode 31-feature accessibility risk screening (kept separate from Rule-Based WCAG 2.2 &amp; V1 baseline).
+                </p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <span class="status-badge badge-purple">Model version: {{ ml_v2.model_version or 'diversified_v1' }}</span>
+                <span class="status-badge status-manual">Model status: {{ ml_v2.model_status or 'Experimental' }}</span>
+                {% if ml_v2.available %}
+                    <span class="status-badge {% if ml_v2.status == 'PASS' %}status-pass{% else %}status-fail{% endif %}">
+                        Predicted class: {{ ml_v2.status }}
+                    </span>
+                {% else %}
+                    <span class="status-badge status-manual">
+                        Predicted class: {{ ml_v2.status or 'Unavailable' }}
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if ml_v2.available %}
+            <div class="probability-grid" style="margin-bottom: 10px;">
+                <div class="probability-row" style="margin-bottom: 0;">
+                    <strong>PASS probability: {{ ml_v2.pass_probability }}%</strong>
+                    <div class="probability-bar">
+                        <div class="pass-bar" style="width: {{ ml_v2.pass_probability }}%"></div>
+                    </div>
+                </div>
+                <div class="probability-row" style="margin-bottom: 0;">
+                    <strong>FAIL probability: {{ ml_v2.fail_probability }}%</strong>
+                    <div class="probability-bar">
+                        <div class="fail-bar" style="width: {{ ml_v2.fail_probability }}%"></div>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="remediation-alert {% if ml_v2.status == 'NOT_APPLICABLE' %}remediation-info{% else %}remediation-error{% endif %}" style="margin-bottom: 10px;">
+                {% if ml_v2.status == 'NOT_APPLICABLE' %}
+                    <strong>Experimental ML V2 (NOT_APPLICABLE):</strong> {{ ml_v2.error }}
+                {% else %}
+                    <strong>Experimental ML V2 Unavailable ({{ ml_v2.status }}):</strong> {{ ml_v2.error }}
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if ml_v2.explanation %}
+            <p class="metric-explain" style="margin-bottom: 6px;">
+                <strong>Explanation:</strong> {{ ml_v2.explanation }}
+            </p>
+        {% endif %}
+
+        {% if ml_v2.warnings %}
+            <ul class="analysis-bullet-list" style="margin-bottom: 6px;">
+                {% for w in ml_v2.warnings %}
+                    <li>{{ w }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <p class="results-note">
+            {{ ml_v2.disclaimer or 'This experimental machine learning prediction is based on synthetic and project-specific training data. It provides an additional website risk indicator and does not represent WCAG conformance or certification. Rule-based WCAG evaluation remains the primary assessment.' }}
+        </p>
+    </div>
+    {% endif %}
+
+    <!-- DOWNLOADABLE AUDIT REPORTS -->
+    <div class="saas-card" data-report-downloads>
+        <div class="card-header" style="margin-bottom: 10px;">
+            <div>
+                <h3>Download Your Audit Report</h3>
+                <p class="metric-explain">
+                    Export complete real scan findings, WCAG 2.2 evaluation, V1 &amp; Experimental ML V2 screening, and remediation notes for Scan ID <code>{{ prediction_result.scan_id[:8] }}</code>.
+                </p>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                <a
+                    href="/download-report/pdf/{{ prediction_result.scan_id }}"
+                    class="violet-btn"
+                    download
+                    style="display: inline-flex; align-items: center; gap: 8px; text-decoration: none;"
+                >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <path d="M12 18v-6"/>
+                        <polyline points="9 15 12 18 15 15"/>
+                    </svg>
+                    <span>Download PDF Report</span>
+                </a>
+                <a
+                    href="/download-report/json/{{ prediction_result.scan_id }}"
+                    class="outline-btn outline-btn-violet"
+                    download
+                    style="display: inline-flex; align-items: center; gap: 8px; text-decoration: none;"
+                >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1"/>
+                        <path d="M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1"/>
+                    </svg>
+                    <span>Download JSON Report</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION 2: THREE ANALYSIS CARDS (ACCESSIBILITY, USABILITY, PERFORMANCE) -->
+    <div class="three-analysis-grid">
+        <div class="analysis-summary-card analysis-card-accessibility">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <h3 style="font-size: 16px; color: var(--navy);">Accessibility</h3>
+                <span class="status-badge badge-purple">
+                    {% if report_summary.pass_rate is not none %}{{ report_summary.pass_rate }}% Pass{% else %}Screened{% endif %}
+                </span>
+            </div>
+            <p class="metric-explain" style="margin-top:4px;">
+                {{ acc_sum.pass }} passed · {{ acc_sum.fail }} failed · {{ acc_sum.manual }} manual
+            </p>
+            <ul class="analysis-bullet-list">
+                {% for line in report_summary.acc_highlights %}
+                    <li>{{ line }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="analysis-summary-card analysis-card-usability">
+            {% set usa_not_eval = usa_sum.not_evaluated | default(0) %}
+            {% set usa_total = usa_sum.pass + usa_sum.fail + usa_sum.manual + usa_not_eval %}
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <h3 style="font-size: 16px; color: var(--navy);">Usability</h3>
+                <span class="status-badge badge-blue">
+                    {{ usa_sum.pass }} of {{ usa_total }} checks passed
+                </span>
+            </div>
+            <p class="metric-explain" style="margin-top:4px;">
+                {{ usa_sum.pass }} passed · {{ usa_sum.fail }} failed · {{ usa_sum.manual }} manual review · {{ usa_not_eval }} not evaluated
+            </p>
+            <ul class="analysis-bullet-list">
+                {% for line in report_summary.usa_highlights %}
+                    <li>{{ line }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="analysis-summary-card analysis-card-performance">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <h3 style="font-size: 16px; color: var(--navy);">Performance</h3>
+                {% if report_summary.http_error_status %}
+                    <span class="status-badge status-fail">
+                        HTTP {{ report_summary.http_error_status }} Error
+                    </span>
+                {% else %}
+                    <span class="status-badge badge-cyan">
+                        {% if report_summary.load_time is not none %}{{ report_summary.load_time | round(2) }}s load{% else %}{{ perf_sum.pass }} Pass{% endif %}
+                    </span>
+                {% endif %}
+            </div>
+            <p class="metric-explain" style="margin-top:4px;">
+                {{ perf_sum.pass }} passed · {{ perf_sum.fail }} failed
+                {% if report_summary.status_code %} · HTTP {{ report_summary.status_code }}{% endif %}
+            </p>
+            <ul class="analysis-bullet-list">
+                {% for line in report_summary.perf_highlights %}
+                    <li>{{ line }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- SECTION 3: PRIORITY ISSUES -->
+    <div class="saas-card">
+        <div class="card-header">
+            <div>
+                <h3>Priority Issues</h3>
+                <p class="metric-explain">
+                    Most important automated accessibility failures requiring immediate attention
+                    ({{ report_summary.total_fail_count }} total failed check(s)).
+                </p>
+            </div>
+        </div>
+
+        {% if report_summary.priority_issues %}
+            {% for issue in report_summary.priority_issues %}
+                <div class="priority-issue-item">
+                    <div style="min-width:0;">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <strong style="color: var(--navy); font-size: 14px;">{{ issue.check }}</strong>
+                            {% if issue.wcag_id %}
+                                <span class="status-badge badge-cyan">WCAG {{ issue.wcag_id }} · Level {{ issue.wcag_level }}</span>
+                            {% endif %}
+                            <span class="status-badge status-fail">{{ issue.severity }}</span>
+                            {% if issue.remediable %}
+                                <span class="status-badge badge-purple">AI Fixable</span>
+                            {% endif %}
+                        </div>
+                        <p class="metric-explain" style="margin-top:4px;">{{ issue.message }}</p>
+                        {% if issue.recommended_correction %}
+                            <p class="metric-explain" style="margin-top:2px; font-size: 12px;">
+                                <strong style="color: var(--ink);">Recommendation:</strong> {{ issue.recommended_correction }}
+                            </p>
+                        {% endif %}
+                        {% if issue.element_html %}
+                            <code class="priority-issue-code">{{ issue.element_html }}</code>
+                        {% endif %}
+                    </div>
+                    <div style="display:flex; gap:6px; flex-shrink:0;">
+                        {% if issue.remediable %}
+                            <a href="/remediation?scan_id={{ prediction_result.scan_id }}" class="outline-btn" style="padding:6px 10px; font-size:12px;">Remediate</a>
+                        {% endif %}
+                        <a href="/assistant?scan_id={{ prediction_result.scan_id }}" class="outline-btn outline-btn-violet" style="padding:6px 10px; font-size:12px;">Ask AI</a>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="remediation-alert remediation-info">
+                No failed automated accessibility checks were found in this scan. Review manual-check items in the expandable report below.
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- WCAG 2.2 LEVEL A AND LEVEL AA RULE-BY-RULE EVALUATION -->
+    {% if prediction_result.wcag_evaluation %}
+        {% set wcag_eval = prediction_result.wcag_evaluation %}
+        {% set ws = wcag_eval.summary %}
+        <div class="saas-card" id="wcag-22-evaluation">
+            <div class="card-header">
+                <div>
+                    <h3>WCAG 2.2 Level A &amp; Level AA Evaluation</h3>
+                    <p class="metric-explain">
+                        Rule-by-rule evaluation across all {{ ws.total_criteria }} applicable W3C WCAG 2.2 criteria
+                        (Level A: {{ ws.level_a_automated }}/{{ ws.level_a_total }} automated ·
+                        Level AA: {{ ws.level_aa_automated }}/{{ ws.level_aa_total }} automated ·
+                        Coverage: {{ ws.automated_coverage_pct }}%).
+                    </p>
+                </div>
+                <span class="status-badge badge-purple">{{ ws.standard }}</span>
+            </div>
+
+            <div class="summary-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 12px;">
+                <div class="summary-pill pass-pill">Passed Criteria: {{ ws.passed_criteria }}</div>
+                <div class="summary-pill fail-pill">Failed Criteria: {{ ws.failed_criteria }}</div>
+                <div class="summary-pill manual-pill">Manual Review (Pre-checked): {{ ws.manual_review_checked }}</div>
+                <div class="summary-pill badge-blue">Not Evaluated Auto: {{ ws.not_evaluated_criteria }}</div>
+            </div>
+
+            <p class="results-note" style="margin-top: 4px; margin-bottom: 14px;">
+                Mutually exclusive total across {{ ws.total_criteria }} active WCAG 2.2 Level A &amp; AA criteria:
+                {{ ws.passed_criteria }} Passed + {{ ws.failed_criteria }} Failed +
+                {{ ws.manual_review_checked }} Manual Review (Pre-checked) +
+                {{ ws.not_evaluated_criteria }} Not Evaluated Automatically = {{ ws.total_criteria }}.
+                Automated criterion coverage is NOT full WCAG 2.2 AA conformance.
+                Criterion 4.1.1 Parsing was removed/marked obsolete by W3C WCAG 2.2.
+            </p>
+
+            {% for principle in ['Perceivable', 'Operable', 'Understandable', 'Robust'] %}
+                {% set pstat = ws.principles[principle] %}
+                <details class="saas-expander wcag-expander">
+                    <summary>
+                        <span>
+                            Principle: {{ principle }} ({{ pstat.total }} criteria · {{ pstat.pass }} Pass · {{ pstat.fail }} Fail · {{ pstat.manual_checked }} Manual Pre-checked · {{ pstat.not_evaluated }} Not Evaluated Auto)
+                        </span>
+                        <span style="font-size: 12px; color: var(--cyan);">Inspect Criteria ▾</span>
+                    </summary>
+                    <div class="saas-expander-body">
+                        <table class="result-table">
+                            <thead>
+                                <tr>
+                                    <th>Criterion</th>
+                                    <th>Guideline &amp; Level</th>
+                                    <th>Method</th>
+                                    <th>Status</th>
+                                    <th>Evidence &amp; Element</th>
+                                    <th>Recommended Correction</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for crit in wcag_eval.criteria_results if crit.principle == principle %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ crit.wcag_id }} {{ crit.name }}</strong>
+                                        {% if crit.is_wcag_22_new %}
+                                            <span class="status-badge badge-cyan" style="margin-left:4px;">WCAG 2.2</span>
+                                        {% endif %}
+                                        <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">{{ crit.description }}</div>
+                                    </td>
+                                    <td>
+                                        {{ crit.guideline }}<br>
+                                        <span class="status-badge badge-purple" style="margin-top:4px;">Level {{ crit.level }}</span>
+                                    </td>
+                                    <td>
+                                        <span style="font-size: 12px;">{{ crit.evaluation_method }}</span>
+                                        <div style="font-size: 11px; color: var(--text-muted); margin-top:3px;">{{ crit.automated_coverage }}</div>
+                                    </td>
+                                    <td>
+                                        {% if crit.status == 'PASS' %}
+                                            <span class="status-badge status-pass">PASS</span>
+                                        {% elif crit.status == 'FAIL' %}
+                                            <span class="status-badge status-fail">FAIL</span>
+                                        {% else %}
+                                            <span class="status-badge status-manual">MANUAL REVIEW</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div>{{ crit.evidence }}</div>
+                                        {% if crit.affected_element %}
+                                            <code class="priority-issue-code">{{ crit.affected_element }}</code>
+                                        {% endif %}
+                                        {% if crit.page_url %}
+                                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">URL: {{ crit.page_url }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ crit.recommended_correction }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            {% endfor %}
+
+            <details class="saas-expander wcag-expander" style="margin-top: 10px;">
+                <summary>
+                    <span>Nine Additional WCAG 2.2 Success Criteria (6 Level A/AA + 3 Level AAA Scope Note)</span>
+                    <span style="font-size: 12px; color: var(--cyan);">View 9 Additions ▾</span>
+                </summary>
+                <div class="saas-expander-body">
+                    <table class="result-table">
+                        <thead>
+                            <tr>
+                                <th>Criterion</th>
+                                <th>Level</th>
+                                <th>Principle &amp; Guideline</th>
+                                <th>Status</th>
+                                <th>Evidence</th>
+                                <th>Recommended Correction</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for add_item in wcag_eval.wcag_22_additions %}
+                            <tr>
+                                <td><strong>{{ add_item.wcag_id }} {{ add_item.name }}</strong></td>
+                                <td><span class="status-badge {% if add_item.level == 'AAA' %}badge-blue{% else %}badge-purple{% endif %}">Level {{ add_item.level }}</span></td>
+                                <td>{{ add_item.principle }} · {{ add_item.guideline }}</td>
+                                <td>
+                                    {% if add_item.status == 'PASS' %}
+                                        <span class="status-badge status-pass">PASS</span>
+                                    {% elif add_item.status == 'FAIL' %}
+                                        <span class="status-badge status-fail">FAIL</span>
+                                    {% else %}
+                                        <span class="status-badge status-manual">MANUAL REVIEW</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ add_item.evidence }}</td>
+                                <td>{{ add_item.recommended_correction }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+        </div>
+    {% endif %}
+
+    <!-- SECTION 4: NEXT ACTIONS -->
+    <div class="saas-card">
+        <div class="card-header" style="margin-bottom: 12px;">
+            <div>
+                <h3>Next Actions</h3>
+                <p class="metric-explain">Continue exploring analytics, guided remediation, or AI code assistance for this scan.</p>
+            </div>
+        </div>
+        <div class="quick-action-row" style="margin-top: 0;">
+            <a href="/dashboard?scan_id={{ prediction_result.scan_id }}" class="violet-btn">
+                ◫ View Dashboard
+            </a>
+            <a href="/assistant?scan_id={{ prediction_result.scan_id }}" class="outline-btn outline-btn-violet">
+                ✦ Ask AI Assistant
+            </a>
+            <a href="/remediation?scan_id={{ prediction_result.scan_id }}" class="outline-btn">
+                ⚙ Open Remediation Center
+            </a>
+        </div>
+    </div>
+
+    <!-- EXPANDABLE DETAILED TABLES (COLLAPSED BY DEFAULT) -->
+    <details class="saas-expander">
+        {% set acc_not_eval_exp = acc_sum.not_evaluated | default(0) %}
+        <summary>
+            <span>1. Accessibility Analysis ({{ acc_sum.pass }} Pass · {{ acc_sum.fail }} Fail · {{ acc_sum.manual }} Manual{% if acc_not_eval_exp %} · {{ acc_not_eval_exp }} Not Evaluated{% endif %})</span>
+            <span style="font-size: 12px; color: var(--violet);">View All Details ▾</span>
+        </summary>
+        <div class="saas-expander-body">
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>Check</th>
+                        <th>Status</th>
+                        <th>Severity</th>
+                        <th>Description</th>
+                        <th>Affected Users</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in prediction_result.accessibility_results %}
+                    <tr>
+                        <td>{{ item.check }}</td>
+                        <td>
+                            {% if item.status == 'PASS' %}
+                                <span class="status-badge status-pass">PASS</span>
+                            {% elif item.status == 'FAIL' %}
+                                <span class="status-badge status-fail">FAIL</span>
+                            {% elif item.status == 'NOT_EVALUATED' %}
+                                <span class="status-badge badge-blue">NOT EVALUATED</span>
+                            {% else %}
+                                <span class="status-badge status-manual">MANUAL REVIEW</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ item.severity }}</td>
+                        <td>{{ item.message }}</td>
+                        <td>{{ (item.affected_users or []) | join(', ') or 'N/A' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </details>
+
+    <details class="saas-expander">
+        {% set usa_not_eval_exp = usa_sum.not_evaluated | default(0) %}
+        <summary>
+            <span>2. Usability Analysis ({{ usa_sum.pass }} Pass · {{ usa_sum.fail }} Fail · {{ usa_sum.manual }} Manual · {{ usa_not_eval_exp }} Not Evaluated)</span>
+            <span style="font-size: 12px; color: var(--violet);">View All Details ▾</span>
+        </summary>
+        <div class="saas-expander-body">
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>Check</th>
+                        <th>Status</th>
+                        <th>Severity</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in prediction_result.usability_results %}
+                    <tr>
+                        <td>{{ item.check }}</td>
+                        <td>
+                            {% if item.status == 'PASS' %}
+                                <span class="status-badge status-pass">PASS</span>
+                            {% elif item.status == 'FAIL' %}
+                                <span class="status-badge status-fail">FAIL</span>
+                            {% elif item.status == 'NOT_EVALUATED' %}
+                                <span class="status-badge badge-blue">NOT EVALUATED</span>
+                            {% else %}
+                                <span class="status-badge status-manual">MANUAL REVIEW</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ item.severity }}</td>
+                        <td>{{ item.message }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </details>
+
+    <details class="saas-expander">
+        {% set perf_not_eval_exp = perf_sum.not_evaluated | default(0) %}
+        <summary>
+            <span>3. Performance Analysis ({{ perf_sum.pass }} Pass · {{ perf_sum.fail }} Fail · {{ perf_sum.manual }} Manual{% if perf_not_eval_exp %} · {{ perf_not_eval_exp }} Not Evaluated{% endif %})</span>
+            <span style="font-size: 12px; color: var(--violet);">View All Details ▾</span>
+        </summary>
+        <div class="saas-expander-body">
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>Check</th>
+                        <th>Status</th>
+                        <th>Severity</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in prediction_result.performance_results %}
+                    <tr>
+                        <td>{{ item.check }}</td>
+                        <td>
+                            {% if item.status == 'PASS' %}
+                                <span class="status-badge status-pass">PASS</span>
+                            {% elif item.status == 'FAIL' %}
+                                <span class="status-badge status-fail">FAIL</span>
+                            {% elif item.status == 'NOT_EVALUATED' %}
+                                <span class="status-badge badge-blue">NOT EVALUATED</span>
+                            {% else %}
+                                <span class="status-badge status-manual">MANUAL REVIEW</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ item.severity }}</td>
+                        <td>{{ item.message }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </details>
+
+    <details class="saas-expander">
+        <summary>
+            <span>4. Extracted Machine Learning Features ({% if prediction_result.features %}16 features{% else %}Not Applicable{% endif %})</span>
+            <span style="font-size: 12px; color: var(--violet);">View All Details ▾</span>
+        </summary>
+        <div class="saas-expander-body">
+            {% if prediction_result.features %}
+                <table class="result-table">
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for feature, value in prediction_result.features.items() %}
+                        <tr>
+                            <td>{{ feature }}</td>
+                            <td>{{ value }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="remediation-alert remediation-info">
+                    {{ prediction_result.ml_unavailable_reason or '16-feature webpage ML vector was not extracted for this source-code scan.' }}
+                </div>
+            {% endif %}
+        </div>
+    </details>
+
+    <div class="saas-card" id="ai-remediation">
+        <div class="card-header" style="margin-bottom: 10px;">
+            <div>
+                <h3>5. AI-Assisted Accessibility Suggestions &amp; Verification</h3>
+                <p class="metric-explain">
+                    Generate Gemini-assisted fixes and verify approved changes in an isolated preview.
+                </p>
+            </div>
+            <a href="/remediation?scan_id={{ prediction_result.scan_id }}" class="outline-btn">Open Remediation Center →</a>
+        </div>
+
+        {% if prediction_result.supported_issue_count > 0 %}
+            <form method="POST" action="/generate-suggestions">
+                <input type="hidden" name="scan_id" value="{{ prediction_result.scan_id }}">
+                <button type="submit" class="remediation-btn">
+                    Generate AI Accessibility Suggestions ({{ prediction_result.supported_issue_count }} issue(s))
+                </button>
+            </form>
+        {% else %}
+            <div class="remediation-alert remediation-info">
+                No supported accessibility failures were detected for AI remediation.
+            </div>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}

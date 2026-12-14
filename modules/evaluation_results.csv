@@ -1,0 +1,260 @@
+
+import csv
+from pathlib import Path
+
+from modules.crawler import crawl_website
+from modules.accessibility_analyzer import analyze_accessibility
+
+
+# Project paths
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+DATASET_FILE = BASE_DIR / "dataset" / "test_cases.csv"
+OUTPUT_FILE = BASE_DIR / "dataset" / "evaluation_results.csv"
+
+BASE_URL = "http://localhost:8001/"
+
+
+# Expected issue checks for each test case
+TARGET_CHECKS = {
+    "TC001": "Image 1 Alternative Text",
+    "TC002": "Form 1 Input 1",
+    "TC003": "Color Contrast -",
+    "TC004": "Button 1 Accessible Name",
+    "TC005": "Page Title",
+    "TC006": "Link 1 Accessible Name",
+    "TC007": "Possible Fake Heading",
+    "TC008": "Page Language"
+}
+
+
+def evaluate_test_case(case):
+
+    test_id = case["test_id"]
+    file_name = case["file_name"]
+    expected = case["expected_status"].strip().upper()
+
+    url = BASE_URL + file_name
+
+    crawl_data = crawl_website(url)
+
+    if crawl_data.get("error") or crawl_data.get("status_code") != 200:
+        return {
+            "test_id": test_id,
+            "page": file_name,
+            "expected": expected,
+            "actual": "CRAWL_ERROR",
+            "result": "NOT EVALUATED"
+        }
+
+    results = analyze_accessibility(crawl_data)
+
+    if expected == "FAIL":
+
+        target = TARGET_CHECKS.get(test_id)
+
+        matching_checks = [
+            item for item in results
+            if target and item["check"].startswith(target)
+        ]
+
+        detected = any(
+            item["status"] == "FAIL"
+            for item in matching_checks
+        )
+
+        actual = "FAIL" if detected else "PASS"
+
+        result = (
+            "CORRECT DETECTION"
+            if detected else "MISSED ISSUE"
+        )
+
+    elif expected == "PASS":
+
+        has_failure = any(
+            item["status"] == "FAIL"
+            for item in results
+        )
+
+        actual = "FAIL" if has_failure else "PASS"
+
+        result = (
+            "FALSE ALARM"
+            if has_failure else "CORRECT CLEAN RESULT"
+        )
+
+    elif expected == "MANUAL_REVIEW":
+
+        target = TARGET_CHECKS.get(test_id, "")
+
+        matching_checks = [
+            item for item in results
+            if item["check"].startswith(target)
+        ]
+
+        detected = any(
+            item["status"] == "MANUAL_REVIEW"
+            for item in matching_checks
+        )
+
+        actual = (
+            "MANUAL_REVIEW"
+            if detected else "NOT FLAGGED"
+        )
+
+        result = (
+            "CORRECT REVIEW FLAG"
+            if detected else "REVIEW NOT FLAGGED"
+        )
+
+    else:
+        actual = "UNKNOWN"
+        result = "UNKNOWN EXPECTED STATUS"
+
+    return {
+        "test_id": test_id,
+        "page": file_name,
+        "expected": expected,
+        "actual": actual,
+        "result": result
+    }
+
+
+def run_evaluation():
+
+    with open(
+        DATASET_FILE,
+        "r",
+        newline="",
+        encoding="utf-8"
+    ) as file:
+
+        test_cases = list(csv.DictReader(file))
+
+    print("\nRIGHT ACCESS CHECK AI")
+    print("ACCESSIBILITY EVALUATION")
+    print("=" * 50)
+
+    evaluation_results = []
+
+    for case in test_cases:
+
+        result = evaluate_test_case(case)
+        evaluation_results.append(result)
+
+        print("\nTest ID:", result["test_id"])
+        print("Page:", result["page"])
+        print("Expected:", result["expected"])
+        print("Actual:", result["actual"])
+        print("Evaluation:", result["result"])
+
+    # Calculate binary classification metrics.
+    # MANUAL_REVIEW cases are excluded.
+
+    tp = 0
+    tn = 0
+    fp = 0
+    fn = 0
+
+    for result in evaluation_results:
+
+        if result["actual"] == "CRAWL_ERROR":
+            continue
+
+        expected = result["expected"]
+        actual = result["actual"]
+
+        if expected == "FAIL" and actual == "FAIL":
+            tp += 1
+
+        elif expected == "FAIL" and actual == "PASS":
+            fn += 1
+
+        elif expected == "PASS" and actual == "PASS":
+            tn += 1
+
+        elif expected == "PASS" and actual == "FAIL":
+            fp += 1
+
+    precision = tp / (tp + fp) if (tp + fp) else 0
+    recall = tp / (tp + fn) if (tp + fn) else 0
+
+    f1_score = (
+        2 * precision * recall / (precision + recall)
+        if (precision + recall) else 0
+    )
+
+    total = tp + tn + fp + fn
+
+    accuracy = (tp + tn) / total if total else 0
+
+    # Save evaluation results and summary metrics.
+
+    fieldnames = [
+        "test_id",
+        "page",
+        "expected",
+        "actual",
+        "result",
+        "true_positives",
+        "true_negatives",
+        "false_positives",
+        "false_negatives",
+        "accuracy_percent",
+        "precision_percent",
+        "recall_percent",
+        "f1_score_percent"
+    ]
+
+    with open(
+        OUTPUT_FILE,
+        "w",
+        newline="",
+        encoding="utf-8"
+    ) as file:
+
+        writer = csv.DictWriter(file, fieldnames=fieldnames)
+        writer.writeheader()
+
+        for result in evaluation_results:
+
+            row = result.copy()
+
+            row.update({
+                "true_positives": tp,
+                "true_negatives": tn,
+                "false_positives": fp,
+                "false_negatives": fn,
+                "accuracy_percent": round(accuracy * 100, 2),
+                "precision_percent": round(precision * 100, 2),
+                "recall_percent": round(recall * 100, 2),
+                "f1_score_percent": round(f1_score * 100, 2)
+            })
+
+            writer.writerow(row)
+
+    # Display summary
+
+    print("\n" + "=" * 50)
+    print("EVALUATION SUMMARY")
+    print("=" * 50)
+
+    print("True Positives:", tp)
+    print("True Negatives:", tn)
+    print("False Positives:", fp)
+    print("False Negatives:", fn)
+
+    print("\nAccuracy:", round(accuracy * 100, 2), "%")
+    print("Precision:", round(precision * 100, 2), "%")
+    print("Recall:", round(recall * 100, 2), "%")
+    print("F1 Score:", round(f1_score * 100, 2), "%")
+
+    print("\nResults saved successfully!")
+    print("File location:", OUTPUT_FILE)
+
+    print("\nEvaluation completed.")
+
+
+if __name__ == "__main__":
+    run_evaluation()

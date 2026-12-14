@@ -1,0 +1,21 @@
+test_id,page_name,file_name,issue,expected_status,wcag_criterion
+TC001,Missing Image Alt Text,test01.html,Image missing alternative text,FAIL,1.1.1
+TC002,Unlabelled Form,test02.html,Form input missing label,FAIL,3.3.2
+TC003,Low Colour Contrast,test03.html,Text has low colour contrast,FAIL,1.4.3
+TC004,Unnamed Button,test04.html,Button missing accessible name,FAIL,4.1.2
+TC005,Missing Page Title,test05.html,Page title missing,FAIL,2.4.2
+TC006,Empty Link,test06.html,Link has no accessible name,FAIL,2.4.4
+TC007,Incorrect Heading Structure,test07.html,Heading structure needs review,MANUAL_REVIEW,1.3.1
+TC008,Missing Language,test08.html,Page language not declared,FAIL,3.1.1
+TC009,Accessible Sample One,test09.html,No deliberately introduced issue,PASS,Multiple
+TC010,Accessible Sample Two,test10.html,No deliberately introduced issue,PASS,Multiple
+TC011,Accessible Button Using ARIA Label,test11.html,Button has accessible name through ARIA label,PASS,4.1.2
+TC012,Empty Image Alternative Text,test12.html,Empty alt text requires decorative image verification,MANUAL_REVIEW,1.1.1
+TC013,Missing H1 Heading,test13.html,Missing primary H1 heading,FAIL,Heuristic - not a standalone WCAG failure
+TC014,Image Missing Alt Attribute,test14.html,Image missing alternative text,FAIL,1.1.1
+TC015,ARIA Accessible Button,test15.html,Button has accessible name through aria-label,PASS,4.1.2
+TC016,ARIA Labelled Form Input,test16.html,Form input has an accessible name through aria-label,PASS,3.3.2
+TC017,ARIA Labelled Link,test17.html,Link has accessible name through aria-label,PASS,2.4.4
+TC018,Associated Form Label,test18.html,Form input has an associated label,PASS,3.3.2
+TC019,Unnamed Button,test19.html,Button has no accessible name,FAIL,4.1.2
+TC020,Low Contrast Text,test20.html,Text has insufficient colour contrast,FAIL,1.4.3

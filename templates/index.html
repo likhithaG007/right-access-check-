@@ -1,0 +1,981 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Right Access Check AI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .results-container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 25px;
+            border-radius: 16px;
+            background: white;
+            color: #222;
+            text-align: left;
+            box-shadow: 0 5px 25px rgba(0,0,0,.08);
+        }
+
+        .result-section { margin-top: 30px; }
+
+        .result-section h3 { color: #30235f; }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 18px 0;
+        }
+
+        .summary-card {
+            background: #f7f7fc;
+            padding: 16px;
+            text-align: center;
+            border-radius: 12px;
+        }
+
+        .summary-card h3 { font-size: 27px; }
+        .summary-pass h3 { color: #16803c; }
+        .summary-fail h3 { color: #d32f2f; }
+        .summary-manual h3 { color: #b7791f; }
+
+        .prediction-status {
+            font-size: 30px;
+            font-weight: bold;
+        }
+
+        .pass-status { color: #16803c; }
+        .fail-status { color: #d32f2f; }
+
+        .probability-row { margin: 15px 0; }
+
+        .probability-bar {
+            height: 12px;
+            background: #e5e7eb;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 7px;
+        }
+
+        .pass-bar {
+            height: 100%;
+            background: #16a34a;
+        }
+
+        .fail-bar {
+            height: 100%;
+            background: #dc4444;
+        }
+
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+
+        .result-table th,
+        .result-table td {
+            padding: 11px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+            vertical-align: top;
+            word-break: break-word;
+        }
+
+        .result-table th {
+            background: #f5f3ff;
+            color: #30235f;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .status-pass {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-fail {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-manual {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .results-note {
+            color: #666;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-top: 20px;
+        }
+
+        .remediation-actions {
+            margin: 15px 0;
+        }
+
+        .remediation-btn {
+            background: #30235f;
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .remediation-btn:hover {
+            background: #443285;
+        }
+
+        .remediation-alert {
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin: 12px 0;
+            font-size: 13px;
+        }
+
+        .remediation-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .remediation-info {
+            background: #f5f3ff;
+            color: #30235f;
+            border: 1px solid #ddd6fe;
+        }
+
+        .issue-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 16px;
+            margin: 14px 0;
+            background: #fafafa;
+        }
+
+        .issue-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .code-compare-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin: 10px 0;
+        }
+
+        .code-panel {
+            background: #1e1b2e;
+            color: #f3f4f6;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            overflow-x: auto;
+        }
+
+        .code-panel-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #c4b5fd;
+            margin-bottom: 6px;
+        }
+
+        .code-panel pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-family: Consolas, Monaco, monospace;
+        }
+
+        .human-prompt-box {
+            background: #fef3c7;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-size: 13px;
+        }
+
+        .fix-input-group {
+            margin: 10px 0;
+        }
+
+        .fix-input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .fix-input-group input[type="text"] {
+            width: 100%;
+            padding: 9px 11px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 13px;
+            box-sizing: border-box;
+        }
+
+        .approval-row {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            margin-top: 15px;
+        }
+
+        .preview-box {
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .preview-box-header {
+            background: #f5f3ff;
+            color: #30235f;
+            padding: 8px 12px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .preview-frame {
+            width: 100%;
+            height: 280px;
+            border: none;
+            background: #fff;
+        }
+
+        .audit-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin: 14px 0;
+        }
+
+        @media(max-width: 650px) {
+            .summary-grid,
+            .code-compare-grid,
+            .preview-grid,
+            .audit-grid { grid-template-columns: 1fr; }
+            .results-container { overflow-x: auto; }
+            .result-table { min-width: 650px; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="logo">
+            <div class="logo-icon">✓</div>
+            <span>Right Access Check AI</span>
+        </div>
+
+        <div class="nav-links">
+            <a href="#home">Home</a>
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#about">About</a>
+        </div>
+    </nav>
+
+    <section class="hero" id="home">
+
+        <div class="hero-tag">
+            ✦ AI-POWERED WEBSITE EVALUATION
+        </div>
+
+        <h1>
+            Make Your Website
+            <span>Accessible to Everyone.</span>
+        </h1>
+
+        <p class="hero-description">
+            Evaluate your website's accessibility, usability
+            and performance with intelligent analysis.
+        </p>
+
+        <div class="scanner">
+
+            <form method="POST" action="/">
+
+                <label class="scanner-label" for="website">
+                    Enter your website URL to begin analysis
+                </label>
+
+                <div class="input-group">
+
+                    <input
+                        type="url"
+                        id="website"
+                        name="website"
+                        placeholder="https://www.example.com"
+                        value="{{ website_url }}"
+                        required
+                    >
+
+                    <button type="submit" class="scan-button">
+                        Analyse Website →
+                    </button>
+
+                </div>
+
+                <p class="scanner-note">
+                    Enter a website URL to start evaluation.
+                </p>
+
+            </form>
+
+            {% if message %}
+                <div class="result-message
+                    {% if success %}
+                        result-success
+                    {% else %}
+                        result-error
+                    {% endif %}">
+                    {{ message }}
+                </div>
+            {% endif %}
+
+        </div>
+
+
+        {% if prediction_result %}
+
+        <div class="results-container">
+
+            <h2>Complete Website Analysis Results</h2>
+
+            <p><strong>Website:</strong> {{ website_url }}</p>
+
+            <!-- ML PREDICTION -->
+            <div class="result-section">
+
+                <h3>Machine Learning Prediction</h3>
+
+                <p class="prediction-status
+                    {% if prediction_result.status == 'PASS' %}
+                        pass-status
+                    {% else %}
+                        fail-status
+                    {% endif %}">
+                    {{ prediction_result.status }}
+                </p>
+
+                <div class="probability-row">
+                    <strong>
+                        PASS probability:
+                        {{ prediction_result.pass_probability }}%
+                    </strong>
+
+                    <div class="probability-bar">
+                        <div class="pass-bar"
+                             style="width: {{ prediction_result.pass_probability }}%">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="probability-row">
+                    <strong>
+                        FAIL probability:
+                        {{ prediction_result.fail_probability }}%
+                    </strong>
+
+                    <div class="probability-bar">
+                        <div class="fail-bar"
+                             style="width: {{ prediction_result.fail_probability }}%">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+
+            <!-- ACCESSIBILITY ANALYSIS -->
+            <div class="result-section">
+
+                <h3>1. Accessibility Analysis</h3>
+
+                {% set summary = prediction_result.accessibility_summary %}
+
+                <div class="summary-grid">
+                    <div class="summary-card summary-pass">
+                        <h3>{{ summary.pass }}</h3>
+                        <p>Passed Checks</p>
+                    </div>
+
+                    <div class="summary-card summary-fail">
+                        <h3>{{ summary.fail }}</h3>
+                        <p>Failed Checks</p>
+                    </div>
+
+                    <div class="summary-card summary-manual">
+                        <h3>{{ summary.manual }}</h3>
+                        <p>Manual Review</p>
+                    </div>
+                </div>
+
+                <table class="result-table">
+                    <thead>
+                        <tr>
+                            <th>Check</th>
+                            <th>Status</th>
+                            <th>Severity</th>
+                            <th>Description</th>
+                            <th>Affected Users</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in prediction_result.accessibility_results %}
+                        <tr>
+                            <td>{{ item.check }}</td>
+                            <td>
+                                {% if item.status == 'PASS' %}
+                                    <span class="status-badge status-pass">PASS</span>
+                                {% elif item.status == 'FAIL' %}
+                                    <span class="status-badge status-fail">FAIL</span>
+                                {% else %}
+                                    <span class="status-badge status-manual">MANUAL REVIEW</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.severity }}</td>
+                            <td>{{ item.message }}</td>
+                            <td>{{ item.affected_users | join(', ') }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+            </div>
+
+
+            <!-- USABILITY ANALYSIS -->
+            <div class="result-section">
+
+                <h3>2. Usability Analysis</h3>
+
+                {% set summary = prediction_result.usability_summary %}
+
+                <div class="summary-grid">
+                    <div class="summary-card summary-pass">
+                        <h3>{{ summary.pass }}</h3>
+                        <p>Passed Checks</p>
+                    </div>
+
+                    <div class="summary-card summary-fail">
+                        <h3>{{ summary.fail }}</h3>
+                        <p>Failed Checks</p>
+                    </div>
+
+                    <div class="summary-card summary-manual">
+                        <h3>{{ summary.manual }}</h3>
+                        <p>Manual Review</p>
+                    </div>
+
+                    <div class="summary-card">
+                        <h3>{{ summary.not_evaluated | default(0) }}</h3>
+                        <p>Not Evaluated</p>
+                    </div>
+                </div>
+
+                <table class="result-table">
+                    <thead>
+                        <tr>
+                            <th>Check</th>
+                            <th>Status</th>
+                            <th>Severity</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in prediction_result.usability_results %}
+                        <tr>
+                            <td>{{ item.check }}</td>
+                            <td>
+                                {% if item.status == 'PASS' %}
+                                    <span class="status-badge status-pass">PASS</span>
+                                {% elif item.status == 'FAIL' %}
+                                    <span class="status-badge status-fail">FAIL</span>
+                                {% elif item.status == 'NOT_EVALUATED' %}
+                                    <span class="status-badge badge-blue">NOT EVALUATED</span>
+                                {% else %}
+                                    <span class="status-badge status-manual">MANUAL REVIEW</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.severity }}</td>
+                            <td>{{ item.message }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+            </div>
+
+
+            <!-- PERFORMANCE ANALYSIS -->
+            <div class="result-section">
+
+                <h3>3. Performance Analysis</h3>
+
+                {% set summary = prediction_result.performance_summary %}
+
+                <div class="summary-grid">
+                    <div class="summary-card summary-pass">
+                        <h3>{{ summary.pass }}</h3>
+                        <p>Passed Checks</p>
+                    </div>
+
+                    <div class="summary-card summary-fail">
+                        <h3>{{ summary.fail }}</h3>
+                        <p>Failed Checks</p>
+                    </div>
+
+                    <div class="summary-card summary-manual">
+                        <h3>{{ summary.manual }}</h3>
+                        <p>Manual Review</p>
+                    </div>
+                </div>
+
+                <table class="result-table">
+                    <thead>
+                        <tr>
+                            <th>Check</th>
+                            <th>Status</th>
+                            <th>Severity</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in prediction_result.performance_results %}
+                        <tr>
+                            <td>{{ item.check }}</td>
+                            <td>
+                                {% if item.status == 'PASS' %}
+                                    <span class="status-badge status-pass">PASS</span>
+                                {% elif item.status == 'FAIL' %}
+                                    <span class="status-badge status-fail">FAIL</span>
+                                {% else %}
+                                    <span class="status-badge status-manual">MANUAL REVIEW</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.severity }}</td>
+                            <td>{{ item.message }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+            </div>
+
+
+            <!-- ML FEATURES -->
+            <div class="result-section">
+
+                <h3>4. Extracted Machine Learning Features</h3>
+
+                <table class="result-table">
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for feature, value in prediction_result.features.items() %}
+                        <tr>
+                            <td>{{ feature }}</td>
+                            <td>{{ value }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+            </div>
+
+
+            <!-- AI-ASSISTED ACCESSIBILITY SUGGESTIONS AND VERIFICATION -->
+            <div class="result-section" id="ai-remediation">
+
+                <h3>5. AI-Assisted Accessibility Suggestions &amp; Verification</h3>
+
+                <p style="font-size: 13px; color: #555; margin-bottom: 10px;">
+                    Suggestions are applied only to an isolated HTML preview after your explicit approval.
+                    The original live website and original crawled HTML are never modified.
+                </p>
+
+                {% if scan_state and scan_state.ai_error %}
+                    <div class="remediation-alert remediation-error">
+                        <strong>AI Remediation Notice:</strong> {{ scan_state.ai_error }}
+                    </div>
+                {% endif %}
+
+                {% if prediction_result.supported_issue_count > 0 %}
+                    <div class="remediation-actions">
+                        <form method="POST" action="/generate-suggestions">
+                            <input type="hidden" name="scan_id" value="{{ prediction_result.scan_id }}">
+                            <button type="submit" class="remediation-btn">
+                                {% if scan_state and scan_state.ai_suggestions is not none %}
+                                    Regenerate AI Suggestions
+                                {% else %}
+                                    Generate AI Accessibility Suggestions ({{ prediction_result.supported_issue_count }} issue(s))
+                                {% endif %}
+                            </button>
+                        </form>
+                    </div>
+                {% else %}
+                    <div class="remediation-alert remediation-info">
+                        No supported accessibility failures were detected for AI remediation.
+                    </div>
+                {% endif %}
+
+                {% if scan_state and scan_state.ai_suggestions is not none and scan_state.ai_suggestions|length > 0 %}
+
+                    {% if scan_state.ai_model_used %}
+                        <p style="font-size: 12px; color: #555;">
+                            <strong>Model used:</strong> {{ scan_state.ai_model_used }}
+                        </p>
+                    {% endif %}
+
+                    <form method="POST" action="/verify-fixes">
+                        <input type="hidden" name="scan_id" value="{{ prediction_result.scan_id }}">
+
+                        {% for item in scan_state.ai_suggestions %}
+                        <div class="issue-card">
+                            <div class="issue-header">
+                                <div>
+                                    <strong>{{ item.check }}</strong>
+                                    <span style="font-size: 12px; color: #555;">({{ item.severity }} severity)</span>
+                                </div>
+
+                                {% if item.suggestion_status == 'SUGGESTION_READY' %}
+                                    <span class="status-badge status-pass">SUGGESTION_READY</span>
+                                {% else %}
+                                    <span class="status-badge status-manual">NEEDS_HUMAN_INPUT</span>
+                                {% endif %}
+                            </div>
+
+                            <p style="font-size: 13px; margin: 6px 0;">{{ item.message }}</p>
+                            <p style="font-size: 12px; color: #555; margin: 4px 0;">{{ item.explanation }}</p>
+
+                            <div class="code-compare-grid">
+                                <div class="code-panel">
+                                    <div class="code-panel-title">Original HTML</div>
+                                    <pre><code>{{ item.original_html }}</code></pre>
+                                </div>
+
+                                <div class="code-panel">
+                                    <div class="code-panel-title">Proposed Corrected HTML</div>
+                                    {% if item.proposed_html %}
+                                        <pre><code>{{ item.proposed_html }}</code></pre>
+                                    {% else %}
+                                        <pre><code>Awaiting human input before generating corrected HTML.</code></pre>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            {% if item.suggestion_status == 'NEEDS_HUMAN_INPUT' %}
+                                <div class="human-prompt-box">
+                                    <strong>Human Input Required:</strong> {{ item.human_prompt }}
+                                </div>
+                            {% endif %}
+
+                            <div class="fix-input-group">
+                                <label for="fix_value_{{ loop.index0 }}">
+                                    {% if item.suggestion_status == 'NEEDS_HUMAN_INPUT' %}
+                                        Provide accessible text / description / label:
+                                    {% else %}
+                                        Proposed fix value (editable before approval):
+                                    {% endif %}
+                                </label>
+                                <input
+                                    type="text"
+                                    id="fix_value_{{ loop.index0 }}"
+                                    name="fix_value_{{ loop.index0 }}"
+                                    value="{{ item.fix_value }}"
+                                    placeholder="Enter exact accessible value..."
+                                >
+                            </div>
+
+                            <div class="approval-row">
+                                <label>
+                                    <input type="checkbox" name="approve_{{ loop.index0 }}" value="1">
+                                    Approve and apply this fix to isolated preview
+                                </label>
+
+                                {% if item.issue_type == 'missing_image_alt' %}
+                                <label style="font-weight: normal;">
+                                    <input type="checkbox" name="mark_decorative_{{ loop.index0 }}" value="1">
+                                    Mark image as decorative (empty alt="")
+                                </label>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+
+                        <div class="remediation-actions">
+                            <button type="submit" class="remediation-btn">
+                                Verify Approved Fixes in Isolated Preview
+                            </button>
+                        </div>
+                    </form>
+
+                {% endif %}
+
+                {% if scan_state and scan_state.verification_result %}
+                    {% set ver = scan_state.verification_result %}
+
+                    <h4 style="margin-top: 24px; color: #30235f;">Audit Summary &amp; Verification Results</h4>
+
+                    <div class="audit-grid">
+                        <div class="summary-card">
+                            <h3>{{ ver.approved_count }}</h3>
+                            <p>Approved Fixes</p>
+                        </div>
+                        <div class="summary-card">
+                            <h3>{{ ver.rejected_count }}</h3>
+                            <p>Rejected / Skipped</p>
+                        </div>
+                        <div class="summary-card summary-pass">
+                            <h3>{{ ver.summary.resolved }}</h3>
+                            <p>RESOLVED</p>
+                        </div>
+                        <div class="summary-card summary-fail">
+                            <h3>{{ ver.summary.unresolved }}</h3>
+                            <p>UNRESOLVED</p>
+                        </div>
+                        <div class="summary-card summary-manual">
+                            <h3>{{ ver.summary.manual_review }}</h3>
+                            <p>MANUAL_REVIEW</p>
+                        </div>
+                    </div>
+
+                    {% if ver.rejected_checks %}
+                        <p style="font-size: 12px; color: #555; margin: 8px 0;">
+                            <strong>Unapproved (not applied):</strong> {{ ver.rejected_checks | join(', ') }}
+                        </p>
+                    {% endif %}
+
+                    <p style="font-size: 12px; color: #555; margin: 8px 0;">
+                        <strong>Audit Record ID:</strong> {{ ver.record.record_id }}
+                        (saved to <code>reports/remediation_history.json</code>)
+                    </p>
+
+                    <table class="result-table">
+                        <thead>
+                            <tr>
+                                <th>Check</th>
+                                <th>Original Status</th>
+                                <th>Applied Fix</th>
+                                <th>Original HTML</th>
+                                <th>Corrected HTML</th>
+                                <th>Verification Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for v in ver.verification_items %}
+                            <tr>
+                                <td>{{ v.check }}</td>
+                                <td>
+                                    <span class="status-badge status-fail">{{ v.original_status }}</span>
+                                </td>
+                                <td>
+                                    {{ v.applied_fix if v.applied_fix else '(none)' }}
+                                    {% if v.human_input_used %}
+                                        <br><small>(human input)</small>
+                                    {% endif %}
+                                </td>
+                                <td><code>{{ v.original_html }}</code></td>
+                                <td><code>{{ v.corrected_html }}</code></td>
+                                <td>
+                                    {% if v.verification_status == 'RESOLVED' %}
+                                        <span class="status-badge status-pass">RESOLVED</span>
+                                    {% elif v.verification_status == 'MANUAL_REVIEW' %}
+                                        <span class="status-badge status-manual">MANUAL_REVIEW</span>
+                                    {% else %}
+                                        <span class="status-badge status-fail">UNRESOLVED</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <h4 style="margin-top: 24px; color: #30235f;">Before-and-After Isolated HTML Preview</h4>
+
+                    <div class="preview-grid">
+                        <div class="preview-box">
+                            <div class="preview-box-header">Before (Original Crawled HTML)</div>
+                            <iframe
+                                class="preview-frame"
+                                sandbox=""
+                                title="Before Original HTML Preview"
+                                srcdoc="{{ ver.original_html }}"
+                            ></iframe>
+                        </div>
+                        <div class="preview-box">
+                            <div class="preview-box-header">After (Corrected Isolated Preview)</div>
+                            <iframe
+                                class="preview-frame"
+                                sandbox=""
+                                title="After Corrected HTML Preview"
+                                srcdoc="{{ ver.corrected_html }}"
+                            ></iframe>
+                        </div>
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+            <p class="results-note">
+                Note: Machine learning predictions come from a synthetic
+                Random Forest model trained and evaluated on generated
+                webpages. Synthetic evaluation results do not represent
+                real-world accuracy, and ML output is not WCAG certification.
+                Performance checks use preliminary loading-time and
+                HTTP-response heuristics. Manual testing is necessary.
+            </p>
+
+        </div>
+
+        {% endif %}
+
+
+        <div class="trust">
+            <span>✓ WCAG 2.2 Screening</span>
+            <span>✓ Usability Evaluation</span>
+            <span>✓ Performance Screening</span>
+            <span>✓ ML Prediction</span>
+        </div>
+
+    </section>
+
+
+    <section class="section" id="features">
+
+        <div class="section-heading">
+            <h2>Everything You Need to Evaluate a Website</h2>
+            <p>Three important dimensions of website quality.</p>
+        </div>
+
+        <div class="feature-grid">
+
+            <div class="feature-card">
+                <div class="feature-icon icon-purple">♿</div>
+                <h3>Accessibility Analysis</h3>
+                <p>Identify selected accessibility issues and barriers.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon icon-blue">◈</div>
+                <h3>Usability Evaluation</h3>
+                <p>Evaluate navigation, headings, links and content.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon icon-green">⚡</div>
+                <h3>Performance Analysis</h3>
+                <p>Examine page loading time and HTTP response status.</p>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="section steps-section" id="how-it-works">
+
+        <div class="section-heading">
+            <h2>How It Works</h2>
+            <p>A simple process to evaluate your website.</p>
+        </div>
+
+        <div class="steps-grid">
+
+            <div class="step-card">
+                <div class="step-number">01</div>
+                <h3>Enter Website URL</h3>
+                <p>Submit the website address.</p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">02</div>
+                <h3>Automated Analysis</h3>
+                <p>Run the three analyzers and ML prediction.</p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">03</div>
+                <h3>Review Results</h3>
+                <p>Review findings and detected issues.</p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">04</div>
+                <h3>Improve and Retest</h3>
+                <p>Verify corrections through retesting.</p>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="cta" id="about">
+        <h2>Building a More Inclusive Digital World</h2>
+        <p>
+            Helping developers identify website barriers
+            and create better digital experiences for everyone.
+        </p>
+    </section>
+
+
+    <footer>
+        <p>
+            © 2026 Right Access Check AI |
+            Digital Accessibility Evaluation and Improvement
+        </p>
+        <p style="margin-top: 8px;">
+            Designed to support a more accessible web for everyone.
+        </p>
+    </footer>
+
+</body>
+</html>

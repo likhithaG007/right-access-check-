@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}Right Access Check AI — AccessAI Assistant{% endblock %}
+
+{% block shell %}
+<div class="assistant-full-shell">
+    <!-- STANDALONE AI ASSISTANT LEFT SIDEBAR -->
+    <aside class="assistant-rail" aria-label="AI Assistant Workspace Sidebar">
+        <a href="/" class="sidebar-brand" style="margin-bottom: 4px; color: var(--navy);">
+            <div class="sidebar-logo-mark" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M7 17L17 7"/>
+                    <path d="M8 7h9v9"/>
+                </svg>
+            </div>
+            <span class="sidebar-brand-text" style="color: var(--navy);">Right Access<br>Check AI</span>
+        </a>
+
+        <a href="/assistant?scan_id=general" class="violet-btn" style="width: 100%; justify-content: center;">
+            + New Conversation
+        </a>
+
+        <div>
+            <div class="assistant-rail-section-title">Conversation History</div>
+            <a
+                href="/assistant?scan_id=general"
+                class="assistant-convo-item {% if active_chat_id == 'general' %}active-convo{% endif %}"
+            >
+                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">✦ General Accessibility Chat</span>
+            </a>
+
+            {% if recent_scans %}
+                {% for item in recent_scans %}
+                    <a
+                        href="/assistant?scan_id={{ item.scan_id }}"
+                        class="assistant-convo-item {% if scan_state and item.scan_id == scan_state.scan_id %}active-convo{% endif %}"
+                        title="{{ item.website_url }}"
+                    >
+                        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ item.website_url }}</span>
+                        <span style="font-size: 11px; opacity: 0.85; flex-shrink: 0;">{{ item.issue_count }}</span>
+                    </a>
+                {% endfor %}
+            {% else %}
+                <p style="font-size: 12px; color: var(--muted); padding: 4px 2px;">
+                    No scanned sites yet. General guidance mode is ready.
+                </p>
+            {% endif %}
+        </div>
+
+        {% if recent_questions %}
+            <div>
+                <div class="assistant-rail-section-title">Recent Questions</div>
+                {% for q in recent_questions %}
+                    <div class="recent-question-pill" title="{{ q }}">{{ q }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div style="margin-top: auto; border-top: 1px solid var(--border); padding-top: 12px;">
+            <div class="assistant-rail-section-title">Workspace Navigation</div>
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+                <a href="/" class="assistant-convo-item">Home</a>
+                <a href="/scan" class="assistant-convo-item">Scan Website</a>
+                <a href="/dashboard{% if scan_state %}?scan_id={{ scan_state.scan_id }}{% endif %}" class="assistant-convo-item">Dashboard</a>
+                <a href="/remediation{% if scan_state %}?scan_id={{ scan_state.scan_id }}{% endif %}" class="assistant-convo-item">Remediation Center</a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN FULL-PAGE AI WORKSPACE -->
+    <main class="assistant-workspace-main">
+        <div class="page-header-bar" style="margin-bottom: 16px;">
+            <div class="page-header-title-wrap">
+                <div class="page-header-icon" aria-hidden="true" style="background: rgba(139, 92, 246, 0.16); border-color: rgba(139, 92, 246, 0.38);">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="7" width="16" height="12" rx="4"/>
+                        <path d="M12 3v4"/>
+                        <circle cx="12" cy="2.5" r="1"/>
+                        <circle cx="9" cy="12.5" r="1.2" fill="#22D3EE"/>
+                        <circle cx="15" cy="12.5" r="1.2" fill="#22D3EE"/>
+                        <path d="M9 16h6"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1>AccessAI Assistant</h1>
+                    <p>Your intelligent accessibility improvement partner.</p>
+                </div>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div class="active-scan-pill" title="{{ active_scan_url if active_scan_url else 'General guidance mode' }}">
+                    <span class="pill-dot" aria-hidden="true"></span>
+                    {% if scan_state %}
+                        <span>Active Scan: {{ scan_state.website_url }}</span>
+                    {% else %}
+                        <span>General Accessibility Mode (No scan active)</span>
+                    {% endif %}
+                </div>
+                <button type="button" class="outline-btn" id="clearChatBtn">Clear Conversation</button>
+            </div>
+        </div>
+
+        {% if error_message %}
+            <div class="result-message result-error" style="margin-bottom: 16px;">
+                {{ error_message }}
+            </div>
+        {% endif %}
+
+        <!-- SUGGESTED QUESTION CARDS -->
+        <div class="suggested-question-grid" aria-label="Suggested questions">
+            <button type="button" class="suggested-question-card" data-suggested-question="How can I fix missing image alternative text?">
+                How can I fix missing image alternative text?
+            </button>
+            <button type="button" class="suggested-question-card" data-suggested-question="Why is my website failing accessibility checks?">
+                Why is my website failing accessibility checks?
+            </button>
+            <button type="button" class="suggested-question-card" data-suggested-question="Explain my website's accessibility score.">
+                Explain my website's accessibility score.
+            </button>
+            <button type="button" class="suggested-question-card" data-suggested-question="How do I improve keyboard navigation?">
+                How do I improve keyboard navigation?
+            </button>
+            <button type="button" class="suggested-question-card" data-suggested-question="Help me fix color contrast problems.">
+                Help me fix color contrast problems.
+            </button>
+        </div>
+
+        <div class="saas-card" style="flex: 1; display: flex; flex-direction: column; margin-bottom: 0;">
+            <script type="application/json" id="initialChatHistory">{{ active_chat_history | tojson }}</script>
+            <div
+                class="chat-thread"
+                id="chatMessages"
+                data-scan-id="{{ active_chat_id }}"
+                style="flex: 1; min-height: 360px;"
+                aria-live="polite"
+            >
+                {% if not active_chat_history %}
+                    <div class="chat-empty-state" id="chatEmptyState">
+                        {% if scan_state %}
+                            {% set acc = scan_state.prediction_result.accessibility_summary %}
+                            Grounded in <strong>{{ scan_state.website_url }}</strong>
+                            ({{ acc.pass }} passed · {{ acc.fail }} failed · {{ acc.manual }} manual review).
+                            Ask any accessibility question below to receive structured Problem, Steps, Before/After Code, and Expected Result cards.
+                        {% else %}
+                            Welcome to <strong>AccessAI Assistant</strong> in General Accessibility Mode.
+                            Ask any WCAG 2.2, HTML, CSS, or ARIA question below — or <a href="/scan" style="color: var(--violet); font-weight: 700;">scan a website</a> for scan-specific answers.
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="remediation-alert remediation-error" id="chatErrorBanner" role="alert" style="display: none;"></div>
+            <div class="loading-banner" id="chatLoadingIndicator" role="status" aria-live="polite">
+                <div class="scan-spinner" aria-hidden="true"></div>
+                <span>AccessAI Assistant is generating structured remediation steps and code examples...</span>
+            </div>
+
+            <form id="assistantChatForm" method="POST" action="/assistant" class="chat-input-form">
+                <input type="hidden" id="chatScanId" name="scan_id" value="{{ active_chat_id }}">
+                <label for="chatMessageInput" style="position: absolute; left: -9999px;">
+                    Ask an accessibility question
+                </label>
+                <div class="input-group">
+                    <input
+                        type="text"
+                        id="chatMessageInput"
+                        name="message"
+                        maxlength="{{ max_message_length }}"
+                        placeholder="{% if scan_state %}Ask a follow-up question about {{ scan_state.website_url }}...{% else %}Ask any accessibility question (e.g., How do I fix missing alt text?)...{% endif %}"
+                        required
+                    >
+                    <button type="submit" class="violet-btn" id="chatSendBtn">
+                        Send →
+                    </button>
+                </div>
+                <div class="chat-meta-row">
+                    <span>
+                        {% if scan_state %}
+                            Grounded in active scan data. Does not invent page content, modify live websites, or certify WCAG compliance.
+                        {% else %}
+                            General WCAG 2.2 guidance mode (no live scan active). Does not fabricate scan results or certify WCAG compliance.
+                        {% endif %}
+                    </span>
+                    <span id="chatCharCount">0 / {{ max_message_length }} characters</span>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+{% endblock %}

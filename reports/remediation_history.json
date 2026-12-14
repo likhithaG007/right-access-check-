@@ -1,0 +1,205 @@
+[
+  {
+    "record_id": "53462dd3-a452-4af4-9a30-24a08d6f0382",
+    "timestamp": "2026-12-14T03:52:19.110922+00:00",
+    "url": "https://www.wikipedia.org",
+    "summary": {
+      "resolved": 1,
+      "unresolved": 0,
+      "manual_review": 0
+    },
+    "items": [
+      {
+        "check": "Button 5 Accessible Name",
+        "issue_type": "unnamed_button",
+        "original_status": "FAIL",
+        "original_message": "Button may not have an accessible name.",
+        "original_html": "<button class=\"frb-iad-dialog-close frb-dialog-back skin-invert\">\n<svg viewbox=\"0 0 20 16\" xmlns=\"http://www.w3.org/2000/svg\"><g fill=\"none\" fill-rule=\"evenodd\" transform=\"translate(1 1)\"><path d=\"M7.181 13.285L.753 7 7.181.715\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.778\"></path><rect fill=\"#000\" height=\"1.778\" rx=\".889\" width=\"18.182\" x=\".818\" y=\"6.111\"></rect></g></svg>\n</button>",
+        "applied_fix": "Close",
+        "human_input_used": false,
+        "corrected_html": "<button aria-label=\"Close\" class=\"frb-iad-dialog-close frb-dialog-back skin-invert\">\n<svg viewbox=\"0 0 20 16\" xmlns=\"http://www.w3.org/2000/svg\"><g fill=\"none\" fill-rule=\"evenodd\" transform=\"translate(1 1)\"><path d=\"M7.181 13.285L.753 7 7.181.715\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.778\"></path><rect fill=\"#000\" height=\"1.778\" rx=\".889\" width=\"18.182\" x=\".818\" y=\"6.111\"></rect></g></svg>\n</button>",
+        "after_status": "PASS",
+        "after_message": "Button has a text or ARIA naming attribute.",
+        "verification_status": "RESOLVED"
+      }
+    ]
+  },
+  {
+    "record_id": "89b32bae-2d19-43a2-b700-3ae613426896",
+    "timestamp": "2026-12-14T04:36:12.826053+00:00",
+    "url": "http://127.0.0.1:8002/test09.html",
+    "summary": {
+      "resolved": 0,
+      "unresolved": 0,
+      "manual_review": 1
+    },
+    "items": [
+      {
+        "check": "Image 2 Alternative Text",
+        "issue_type": "missing_image_alt",
+        "original_status": "FAIL",
+        "original_message": "Image is missing its alt attribute.",
+        "original_html": "<img src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='90'%3E%3Crect width='220' height='90' fill='%2322d3ee'/%3E%3C/svg%3E\"/>",
+        "applied_fix": "\"\" (decorative)",
+        "human_input_used": true,
+        "corrected_html": "<img alt=\"\" src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='90'%3E%3Crect width='220' height='90' fill='%2322d3ee'/%3E%3C/svg%3E\"/>",
+        "after_status": "MANUAL_REVIEW",
+        "after_message": "Empty alt text found. Check whether the image is decorative.",
+        "verification_status": "MANUAL_REVIEW"
+      }
+    ]
+  },
+  {
+    "record_id": "2ec3507e-7be3-44ca-b9d8-c22be4f444bb",
+    "timestamp": "2026-12-14T04:39:21.101012+00:00",
+    "url": "http://127.0.0.1:8002/test09.html",
+    "summary": {
+      "resolved": 1,
+      "unresolved": 0,
+      "manual_review": 0
+    },
+    "items": [
+      {
+        "check": "Link 3 Accessible Name",
+        "issue_type": "empty_link",
+        "original_status": "FAIL",
+        "original_message": "Link may not have an accessible name.",
+        "original_html": "<a href=\"/contact\"></a>",
+        "applied_fix": "contact",
+        "human_input_used": true,
+        "corrected_html": "<a aria-label=\"contact\" href=\"/contact\"></a>",
+        "after_status": "PASS",
+        "after_message": "Link has visible text or an ARIA naming attribute.",
+        "verification_status": "RESOLVED"
+      }
+    ]
+  },
+  {
+    "record_id": "6b426641-52bc-4b10-bd1a-65ace31bffb2",
+    "timestamp": "2026-12-14T06:59:51.783866+00:00",
+    "url": "https://example.com/",
+    "summary": {
+      "resolved": 1,
+      "unresolved": 0,
+      "manual_review": 0
+    },
+    "items": [
+      {
+        "check": "Bypass Blocks / Main Landmark (WCAG 2.4.1)",
+        "wcag_id": "2.4.1",
+        "issue_type": "missing_bypass_blocks",
+        "original_status": "FAIL",
+        "original_message": "Neither an in-page skip link (<a href='#...'>) nor a <main> / [role='main'] landmark was detected.",
+        "original_html": "<body><p>This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.</p><script src=\"/s.js\"></script>\n</body>",
+        "applied_fix": "Skip to main content",
+        "human_input_used": false,
+        "corrected_html": "<body><a class=\"skip-link\" href=\"#main-content\">Skip to main content</a><main id=\"main-content\"><p>This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.</p>\n</main><script src=\"/s.js\"></script></body>",
+        "after_status": "PASS",
+        "after_message": "In-page skip link and <main id='main-content'> landmark verified on isolated preview.",
+        "verification_status": "RESOLVED"
+      }
+    ]
+  },
+  {
+    "record_id": "0e41c7a2-40a7-4e3c-a78c-09d2ce815fba",
+    "timestamp": "2026-12-14T07:00:41.632729+00:00",
+    "url": "https://example.com/",
+    "summary": {
+      "resolved": 1,
+      "unresolved": 0,
+      "manual_review": 0
+    },
+    "items": [
+      {
+        "check": "Bypass Blocks / Main Landmark (WCAG 2.4.1)",
+        "wcag_id": "2.4.1",
+        "issue_type": "missing_bypass_blocks",
+        "original_status": "FAIL",
+        "original_message": "Neither an in-page skip link (<a href='#...'>) nor a <main> / [role='main'] landmark was detected.",
+        "original_html": "<body><p>This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.</p><script src=\"/s.js\"></script>\n</body>",
+        "applied_fix": "Skip to main content",
+        "human_input_used": false,
+        "corrected_html": "<body><a class=\"skip-link\" href=\"#main-content\">Skip to main content</a><main id=\"main-content\"><p>This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.</p>\n</main><script src=\"/s.js\"></script></body>",
+        "after_status": "PASS",
+        "after_message": "In-page skip link and <main id='main-content'> landmark verified on isolated preview.",
+        "verification_status": "RESOLVED"
+      }
+    ]
+  },
+  {
+    "record_id": "1b720bcb-7adc-47af-a668-d1df1b55c871",
+    "timestamp": "2026-12-14T07:00:50.437159+00:00",
+    "url": "https://example.com/",
+    "summary": {
+      "resolved": 1,
+      "unresolved": 0,
+      "manual_review": 0
+    },
+    "items": [
+      {
+        "check": "Bypass Blocks / Main Landmark (WCAG 2.4.1)",
+        "wcag_id": "2.4.1",
+        "issue_type": "missing_bypass_blocks",
+        "original_status": "FAIL",
+        "original_message": "Neither an in-page skip link (<a href='#...'>) nor a <main> / [role='main'] landmark was detected.",
+        "original_html": "<body><p>This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.</p><script src=\"/s.js\"></script>\n</body>",
+        "applied_fix": "Skip to main content",
+        "human_input_used": false,
+        "corrected_html": "<body><a class=\"skip-link\" href=\"#main-content\">Skip to main content</a><main id=\"main-content\"><p>This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.</p>\n</main><script src=\"/s.js\"></script></body>",
+        "after_status": "PASS",
+        "after_message": "In-page skip link and <main id='main-content'> landmark verified on isolated preview.",
+        "verification_status": "RESOLVED"
+      }
+    ]
+  },
+  {
+    "record_id": "a00794d5-25c0-4144-a45a-0ed1c6963f07",
+    "timestamp": "2026-12-14T08:22:41.557287+00:00",
+    "url": "https://www.python.org/",
+    "summary": {
+      "resolved": 1,
+      "unresolved": 0,
+      "manual_review": 0
+    },
+    "items": [
+      {
+        "check": "Link 10 Accessible Name",
+        "issue_type": "empty_link",
+        "original_status": "FAIL",
+        "original_message": "Link may not have an accessible name.",
+        "original_html": "<a href=\"/\"><img alt=\"python™\" class=\"python-logo\" src=\"/static/img/python-logo.png\"/></a>",
+        "applied_fix": "Python Home",
+        "human_input_used": false,
+        "corrected_html": "<a aria-label=\"Python Home\" href=\"/\"><img alt=\"python™\" class=\"python-logo\" src=\"/static/img/python-logo.png\"/></a>",
+        "after_status": "PASS",
+        "after_message": "Link has visible text or an ARIA naming attribute.",
+        "verification_status": "RESOLVED"
+      }
+    ]
+  },
+  {
+    "record_id": "03062f1a-920a-4196-99f8-5f528f31b208",
+    "timestamp": "2026-12-14T08:47:07.815617+00:00",
+    "url": "https://www.wikipedia.org/",
+    "summary": {
+      "resolved": 1,
+      "unresolved": 0,
+      "manual_review": 0
+    },
+    "items": [
+      {
+        "check": "Button 5 Accessible Name",
+        "issue_type": "unnamed_button",
+        "original_status": "FAIL",
+        "original_message": "Button may not have an accessible name.",
+        "original_html": "<button class=\"frb-iad-dialog-close frb-dialog-back skin-invert\">\n<svg viewbox=\"0 0 20 16\" xmlns=\"http://www.w3.org/2000/svg\"><g fill=\"none\" fill-rule=\"evenodd\" transform=\"translate(1 1)\"><path d=\"M7.181 13.285L.753 7 7.181.715\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.778\"></path><rect fill=\"#000\" height=\"1.778\" rx=\".889\" width=\"18.182\" x=\".818\" y=\"6.111\"></rect></g></svg>\n</button>",
+        "applied_fix": "Close",
+        "human_input_used": false,
+        "corrected_html": "<button aria-label=\"Close\" class=\"frb-iad-dialog-close frb-dialog-back skin-invert\">\n<svg viewbox=\"0 0 20 16\" xmlns=\"http://www.w3.org/2000/svg\"><g fill=\"none\" fill-rule=\"evenodd\" transform=\"translate(1 1)\"><path d=\"M7.181 13.285L.753 7 7.181.715\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.778\"></path><rect fill=\"#000\" height=\"1.778\" rx=\".889\" width=\"18.182\" x=\".818\" y=\"6.111\"></rect></g></svg>\n</button>",
+        "after_status": "PASS",
+        "after_message": "Button has a text or ARIA naming attribute.",
+        "verification_status": "RESOLVED"
+      }
+    ]
+  }
+]
