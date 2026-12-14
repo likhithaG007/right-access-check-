@@ -2,6 +2,7 @@
 
 import json
 import re
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -29,11 +30,19 @@ _EXCLUDED_MODEL_TOKENS = (
 )
 
 _PRIORITY_MODELS = (
+    "models/gemini-2.5-flash-lite",
+    "models/gemini-2.5-flash",
+    "models/gemini-2.0-flash-lite",
+    "models/gemini-2.0-flash",
     "models/gemini-3.5-flash-lite",
     "models/gemini-flash-lite-latest",
     "models/gemini-3.5-flash",
     "models/gemini-flash-latest",
 )
+
+TRANSIENT_GEMINI_STATUSES = frozenset({429, 500, 502, 503, 504})
+NON_RETRYABLE_GEMINI_STATUSES = frozenset({400, 401, 403})
+DEFAULT_RETRY_DELAYS = (0.75, 1.5)
 
 _GENERIC_FILLER_VALUES = {
     "image",
@@ -223,7 +232,7 @@ def extract_supported_issues(crawl_data, accessibility_results):
 
 
 def _extract_gemini_error(response):
-    """Extract a concise error message from a failed Gemini HTTP response."""
+    """Extract a concise, key-free error message from a failed Gemini HTTP response."""
 
     try:
         payload = response.json()
@@ -238,27 +247,83 @@ def _extract_gemini_error(response):
     return f"HTTP {response.status_code}: {response.reason or 'Request failed'}"
 
 
-def _get_candidate_gemini_models(headers, timeout=20):
-    """Discover supported generateContent Gemini models from the API."""
+def classify_gemini_http_error(response):
+    """Classify Gemini HTTP error status into category, retryability, and safe message."""
 
-    response = requests.get(
-        f"{GEMINI_BASE_URL}/models",
-        headers=headers,
-        timeout=timeout,
-    )
-    if not response.ok:
-        raise RuntimeError(_extract_gemini_error(response))
+    status_code = getattr(response, "status_code", None)
+    raw_detail = _extract_gemini_error(response)
 
-    models = response.json().get("models", [])
-    candidates = [
-        model.get("name", "")
-        for model in models
-        if "generateContent" in model.get("supportedGenerationMethods", [])
-        and model.get("name", "").startswith("models/gemini-")
-    ]
+    if status_code == 400:
+        return {
+            "status_code": 400,
+            "category": "bad_request",
+            "retryable": False,
+            "switch_model": False,
+            "message": f"Gemini API rejected the request ({raw_detail}).",
+        }
+    if status_code == 401:
+        return {
+            "status_code": 401,
+            "category": "auth_error",
+            "retryable": False,
+            "switch_model": False,
+            "message": (
+                f"Gemini API authentication failed ({raw_detail}). "
+                "Verify that GEMINI_API_KEY in your environment variables is valid."
+            ),
+        }
+    if status_code == 403:
+        return {
+            "status_code": 403,
+            "category": "auth_error",
+            "retryable": False,
+            "switch_model": False,
+            "message": (
+                f"Gemini API permission denied ({raw_detail}). "
+                "Check that GEMINI_API_KEY has Gemini API access enabled."
+            ),
+        }
+    if status_code == 404:
+        return {
+            "status_code": 404,
+            "category": "model_not_found",
+            "retryable": False,
+            "switch_model": True,
+            "message": f"Gemini model unavailable ({raw_detail}).",
+        }
+    if status_code == 429:
+        return {
+            "status_code": 429,
+            "category": "rate_limited",
+            "retryable": True,
+            "switch_model": True,
+            "message": (
+                f"Gemini API rate limit or quota reached ({raw_detail}). "
+                "Please wait briefly and retry."
+            ),
+        }
+    if status_code in (500, 502, 503, 504):
+        return {
+            "status_code": status_code,
+            "category": "transient_unavailable",
+            "retryable": True,
+            "switch_model": True,
+            "message": (
+                f"Gemini service is temporarily unavailable ({raw_detail}). "
+                "Please try AI suggestions again shortly."
+            ),
+        }
+    return {
+        "status_code": status_code,
+        "category": "api_error",
+        "retryable": False,
+        "switch_model": False,
+        "message": f"Gemini API error: {raw_detail}",
+    }
 
-    if not candidates:
-        raise RuntimeError("No Gemini models supporting generateContent were returned.")
+
+def _order_gemini_models(candidates):
+    """Order discovered Gemini generateContent models prioritizing stable flash tiers."""
 
     filtered = [
         name for name in candidates
@@ -277,6 +342,124 @@ def _get_candidate_gemini_models(headers, timeout=20):
     ordered.extend(remaining_flash)
     ordered.extend(remaining_other)
     return ordered or candidates
+
+
+def _get_candidate_gemini_models(headers, timeout=20, get_fn=None, retry_delays=(0.5,), sleep_fn=None):
+    """Discover supported generateContent Gemini models with bounded transient retry."""
+
+    getter = get_fn or requests.get
+    sleeper = sleep_fn or time.sleep
+    response = None
+
+    for attempt in range(len(retry_delays) + 1):
+        response = getter(
+            f"{GEMINI_BASE_URL}/models",
+            headers=headers,
+            timeout=timeout,
+        )
+        if response.ok:
+            break
+        err_info = classify_gemini_http_error(response)
+        if err_info["category"] in ("auth_error", "bad_request"):
+            raise RuntimeError(err_info["message"])
+        if response.status_code in TRANSIENT_GEMINI_STATUSES and attempt < len(retry_delays):
+            sleeper(retry_delays[attempt])
+            continue
+        if response.status_code in TRANSIENT_GEMINI_STATUSES:
+            return list(_PRIORITY_MODELS)
+        raise RuntimeError(err_info["message"])
+
+    models = response.json().get("models", [])
+    candidates = [
+        model.get("name", "")
+        for model in models
+        if "generateContent" in model.get("supportedGenerationMethods", [])
+        and model.get("name", "").startswith("models/gemini-")
+    ]
+
+    if not candidates:
+        raise RuntimeError("No Gemini models supporting generateContent were returned.")
+
+    return _order_gemini_models(candidates)
+
+
+def call_gemini_generate_with_retry(
+    headers,
+    payload_body,
+    candidate_models,
+    timeout=45,
+    post_fn=None,
+    retry_delays=DEFAULT_RETRY_DELAYS,
+    max_models_to_try=3,
+    sleep_fn=None,
+):
+    """Call Gemini :generateContent with exponential backoff and healthy model fallback."""
+
+    poster = post_fn or requests.post
+    sleeper = sleep_fn or time.sleep
+    models_to_try = list(candidate_models or _PRIORITY_MODELS)[:max(1, max_models_to_try)]
+
+    last_error_info = None
+
+    for model_name in models_to_try:
+        for attempt in range(len(retry_delays) + 1):
+            try:
+                response = poster(
+                    f"{GEMINI_BASE_URL}/{model_name}:generateContent",
+                    headers=headers,
+                    json=payload_body,
+                    timeout=timeout,
+                )
+            except requests.RequestException as exc:
+                last_error_info = {
+                    "category": "network_timeout",
+                    "status_code": None,
+                    "message": f"Network or timeout error calling Gemini API: {type(exc).__name__}.",
+                }
+                if attempt < len(retry_delays):
+                    sleeper(retry_delays[attempt])
+                    continue
+                break
+
+            if response.ok:
+                return {
+                    "ok": True,
+                    "response": response,
+                    "model_used": model_name,
+                    "error": None,
+                    "error_category": None,
+                }
+
+            err_info = classify_gemini_http_error(response)
+            last_error_info = err_info
+
+            if not err_info["retryable"] and not err_info["switch_model"]:
+                return {
+                    "ok": False,
+                    "response": response,
+                    "model_used": None,
+                    "error": err_info["message"],
+                    "error_category": err_info["category"],
+                }
+
+            if err_info["retryable"] and attempt < len(retry_delays):
+                sleeper(retry_delays[attempt])
+                continue
+
+            # Exhausted retries for this model (or hit 404): advance to next healthy model
+            break
+
+    final_err = last_error_info or {
+        "category": "api_error",
+        "message": "Gemini API error: No supported Gemini model succeeded.",
+    }
+    return {
+        "ok": False,
+        "response": None,
+        "model_used": None,
+        "error": final_err["message"],
+        "error_category": final_err["category"],
+    }
 
 
 def _build_remediation_prompt(issues):
@@ -433,17 +616,107 @@ def _normalize_suggestion_item(issue, raw_item):
     }
 
 
-def generate_ai_suggestions(crawl_data, accessibility_results, timeout=45):
-    """Generate Gemini accessibility remediation suggestions for supported FAIL issues."""
+_RULE_BASED_GUIDANCE_TEMPLATES = {
+    "missing_title": {
+        "wcag_ref": "WCAG 2.4.2 Page Titled (Level A)",
+        "explanation": (
+            "Rule-Based Fallback (Not AI-Generated): Every HTML document requires a unique, non-empty "
+            "<title> inside <head> so screen readers and browser tabs identify the page immediately."
+        ),
+        "example_pattern": "<head>\n  <title>Descriptive Page Title - Site Name</title>\n</head>",
+    },
+    "missing_language": {
+        "wcag_ref": "WCAG 3.1.1 Language of Page (Level A)",
+        "explanation": (
+            "Rule-Based Fallback (Not AI-Generated): Set a valid BCP-47 lang attribute on the root <html> "
+            "element so screen readers select the correct pronunciation profile."
+        ),
+        "example_pattern": '<html lang="en">',
+    },
+    "missing_image_alt": {
+        "wcag_ref": "WCAG 1.1.1 Non-text Content (Level A)",
+        "explanation": (
+            "Rule-Based Fallback (Not AI-Generated): Informative <img> elements require a concise alt "
+            "attribute conveying equivalent meaning; purely decorative images should use alt=\"\" with decorative markup."
+        ),
+        "example_pattern": '<img src="example.png" alt="Concise description of image">',
+    },
+    "unnamed_button": {
+        "wcag_ref": "WCAG 4.1.2 Name, Role, Value (Level A)",
+        "explanation": (
+            "Rule-Based Fallback (Not AI-Generated): Interactive <button> controls need visible text, "
+            "a descriptive aria-label, or aria-labelledby so assistive technologies announce their action."
+        ),
+        "example_pattern": '<button type="button" aria-label="Open navigation menu">...</button>',
+    },
+    "empty_link": {
+        "wcag_ref": "WCAG 2.4.4 Link Purpose (In Context) (Level A)",
+        "explanation": (
+            "Rule-Based Fallback (Not AI-Generated): Every <a> link must expose descriptive link text "
+            "or an aria-label communicating its destination or purpose."
+        ),
+        "example_pattern": '<a href="/contact" aria-label="Contact support">Contact support</a>',
+    },
+    "missing_form_label": {
+        "wcag_ref": "WCAG 3.3.2 Labels or Instructions (Level A)",
+        "explanation": (
+            "Rule-Based Fallback (Not AI-Generated): Form inputs require a programmatically associated "
+            "<label for=\"...\"> element or aria-label so users understand expected input."
+        ),
+        "example_pattern": '<label for="email-input">Email address</label>\n<input id="email-input" type="email">',
+    },
+}
+
+
+def generate_rule_based_fallback_suggestions(crawl_data, accessibility_results):
+    """Build deterministic, non-AI WCAG remediation guidance for detected FAIL issues.
+
+    Never fabricates image descriptions, page titles, button labels, or fake AI text.
+    """
+
+    issues = extract_supported_issues(crawl_data, accessibility_results)
+    fallback_items = []
+    for issue in issues:
+        issue_type = issue.get("issue_type", "")
+        tmpl = _RULE_BASED_GUIDANCE_TEMPLATES.get(issue_type, {})
+        wcag_ref = tmpl.get("wcag_ref") or "WCAG 2.2 Level A/AA"
+        fallback_items.append({
+            **issue,
+            "suggestion_source": "rule_based_fallback",
+            "suggestion_status": "NEEDS_HUMAN_INPUT",
+            "fix_value": "",
+            "proposed_html": "",
+            "explanation": tmpl.get(
+                "explanation",
+                f"Rule-Based Fallback (Not AI-Generated): Review this element against {wcag_ref}.",
+            ),
+            "rule_based_guidance": f"{wcag_ref}: {tmpl.get('explanation', issue.get('message', ''))}",
+            "example_pattern": tmpl.get("example_pattern", ""),
+            "human_prompt": _default_human_prompt(issue),
+        })
+    return fallback_items
+
+
+def generate_ai_suggestions(
+    crawl_data,
+    accessibility_results,
+    timeout=35,
+    retry_delays=DEFAULT_RETRY_DELAYS,
+):
+    """Generate Gemini accessibility remediation suggestions with retry and rule-based fallback metadata."""
 
     issues = extract_supported_issues(crawl_data, accessibility_results)
     if not issues:
         return {
             "ok": True,
             "error": None,
+            "error_category": None,
             "model_used": None,
             "suggestions": [],
+            "fallback_suggestions": [],
         }
+
+    fallback_suggestions = generate_rule_based_fallback_suggestions(crawl_data, accessibility_results)
 
     api_key = get_gemini_api_key()
     if not api_key:
@@ -451,10 +724,12 @@ def generate_ai_suggestions(crawl_data, accessibility_results, timeout=45):
             "ok": False,
             "error": (
                 "GEMINI_API_KEY is not configured. Add GEMINI_API_KEY to your .env "
-                "file to enable AI-assisted accessibility suggestions."
+                "or Render environment variables to enable AI-assisted accessibility suggestions."
             ),
+            "error_category": "missing_key",
             "model_used": None,
             "suggestions": [],
+            "fallback_suggestions": fallback_suggestions,
         }
 
     headers = {
@@ -463,63 +738,58 @@ def generate_ai_suggestions(crawl_data, accessibility_results, timeout=45):
     }
 
     try:
-        candidate_models = _get_candidate_gemini_models(headers, timeout=min(timeout, 20))
+        candidate_models = _get_candidate_gemini_models(
+            headers,
+            timeout=min(timeout, 15),
+            get_fn=requests.get,
+        )
     except requests.RequestException as exc:
         return {
             "ok": False,
             "error": f"Network error connecting to Gemini API: {type(exc).__name__}.",
+            "error_category": "network_timeout",
             "model_used": None,
             "suggestions": [],
+            "fallback_suggestions": fallback_suggestions,
         }
     except RuntimeError as exc:
+        err_msg = str(exc)
+        err_cat = (
+            "auth_error"
+            if ("401" in err_msg or "403" in err_msg or "400" in err_msg)
+            else "api_error"
+        )
         return {
             "ok": False,
-            "error": f"Gemini model lookup failed: {exc}",
+            "error": f"Gemini model lookup failed: {err_msg}",
+            "error_category": err_cat,
             "model_used": None,
             "suggestions": [],
+            "fallback_suggestions": fallback_suggestions,
         }
 
     prompt = _build_remediation_prompt(issues)
-    response = None
-    model_used = None
-    last_error = None
+    call_result = call_gemini_generate_with_retry(
+        headers=headers,
+        payload_body={"contents": [{"parts": [{"text": prompt}]}]},
+        candidate_models=candidate_models,
+        timeout=timeout,
+        post_fn=requests.post,
+        retry_delays=retry_delays,
+    )
 
-    for model_name in candidate_models:
-        try:
-            response = requests.post(
-                f"{GEMINI_BASE_URL}/{model_name}:generateContent",
-                headers=headers,
-                json={"contents": [{"parts": [{"text": prompt}]}]},
-                timeout=timeout,
-            )
-        except requests.RequestException as exc:
-            return {
-                "ok": False,
-                "error": f"Network or timeout error calling Gemini API: {type(exc).__name__}.",
-                "model_used": None,
-                "suggestions": [],
-            }
-
-        if response.ok:
-            model_used = model_name
-            break
-
-        last_error = _extract_gemini_error(response)
-        if response.status_code != 404:
-            return {
-                "ok": False,
-                "error": f"Gemini API error: {last_error}",
-                "model_used": None,
-                "suggestions": [],
-            }
-
-    if response is None or not response.ok:
+    if not call_result.get("ok"):
         return {
             "ok": False,
-            "error": f"Gemini API error: {last_error or 'No supported Gemini model succeeded.'}",
+            "error": call_result.get("error") or "Gemini API request failed.",
+            "error_category": call_result.get("error_category") or "api_error",
             "model_used": None,
             "suggestions": [],
+            "fallback_suggestions": fallback_suggestions,
         }
+
+    response = call_result["response"]
+    model_used = call_result["model_used"]
 
     try:
         payload = response.json()
@@ -539,8 +809,10 @@ def generate_ai_suggestions(crawl_data, accessibility_results, timeout=45):
         return {
             "ok": False,
             "error": f"Invalid response from Gemini API: {exc}",
+            "error_category": "invalid_response",
             "model_used": model_used,
             "suggestions": [],
+            "fallback_suggestions": fallback_suggestions,
         }
 
     by_check = {
@@ -550,15 +822,20 @@ def generate_ai_suggestions(crawl_data, accessibility_results, timeout=45):
     }
 
     suggestions = [
-        _normalize_suggestion_item(issue, by_check.get(issue["check"], {}))
+        {
+            **_normalize_suggestion_item(issue, by_check.get(issue["check"], {})),
+            "suggestion_source": "gemini_ai",
+        }
         for issue in issues
     ]
 
     return {
         "ok": True,
         "error": None,
+        "error_category": None,
         "model_used": model_used,
         "suggestions": suggestions,
+        "fallback_suggestions": [],
     }
 
 

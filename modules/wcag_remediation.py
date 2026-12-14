@@ -18,10 +18,12 @@ from bs4 import BeautifulSoup
 from modules.accessibility_analyzer import analyze_accessibility
 from modules.ai_accessibility_fixer import (
     DEFAULT_HISTORY_PATH,
+    DEFAULT_RETRY_DELAYS,
     GEMINI_BASE_URL,
     _extract_gemini_error,
     _get_candidate_gemini_models,
     _parse_json_array,
+    call_gemini_generate_with_retry,
     extract_supported_issues,
     record_verification_history,
 )
@@ -213,12 +215,48 @@ def apply_bypass_fix_to_html(original_html, skip_label="Skip to main content"):
     return str(soup), True, body_preview
 
 
-def generate_wcag_bypass_suggestion(crawl_data, accessibility_results, timeout=45):
+def generate_rule_based_bypass_fallback(crawl_data, accessibility_results):
+    """Build deterministic rule-based WCAG 2.4.1 guidance without fabricating AI responses."""
+
+    issue = extract_wcag_bypass_issue(crawl_data, accessibility_results)
+    if issue is None:
+        return None
+    return {
+        **issue,
+        "suggestion_source": "rule_based_fallback",
+        "suggestion_status": "NEEDS_HUMAN_INPUT",
+        "fix_value": "",
+        "proposed_html": "",
+        "explanation": (
+            "Rule-Based Fallback (Not AI-Generated): WCAG 2.4.1 Bypass Blocks recommends providing "
+            "an in-page skip link (<a href=\"#main-content\">Skip to main content</a>) and wrapping "
+            "primary page content inside a <main id=\"main-content\"> landmark."
+        ),
+        "example_pattern": '<a href="#main-content" class="skip-link">Skip to main content</a>\n<main id="main-content">...</main>',
+        "human_prompt": "Enter or confirm the skip link label below (for example: Skip to main content) and approve to preview.",
+    }
+
+
+def generate_wcag_bypass_suggestion(
+    crawl_data,
+    accessibility_results,
+    timeout=35,
+    retry_delays=DEFAULT_RETRY_DELAYS,
+):
     """Generate Gemini suggestion for WCAG 2.4.1 Bypass Blocks / Main Landmark."""
 
     issue = extract_wcag_bypass_issue(crawl_data, accessibility_results)
     if issue is None:
-        return {"ok": True, "error": None, "model_used": None, "suggestion": None}
+        return {
+            "ok": True,
+            "error": None,
+            "error_category": None,
+            "model_used": None,
+            "suggestion": None,
+            "fallback_suggestion": None,
+        }
+
+    fallback_suggestion = generate_rule_based_bypass_fallback(crawl_data, accessibility_results)
 
     api_key = get_gemini_api_key()
     if not api_key:
@@ -226,70 +264,68 @@ def generate_wcag_bypass_suggestion(crawl_data, accessibility_results, timeout=4
             "ok": False,
             "error": (
                 "GEMINI_API_KEY is not configured. Add GEMINI_API_KEY to your .env "
-                "file to enable AI-assisted accessibility suggestions."
+                "or Render environment variables to enable AI-assisted accessibility suggestions."
             ),
+            "error_category": "missing_key",
             "model_used": None,
             "suggestion": None,
+            "fallback_suggestion": fallback_suggestion,
         }
 
     headers = {"Content-Type": "application/json", "X-goog-api-key": api_key}
     try:
-        candidate_models = _get_candidate_gemini_models(headers, timeout=min(timeout, 20))
+        candidate_models = _get_candidate_gemini_models(
+            headers,
+            timeout=min(timeout, 15),
+            get_fn=requests.get,
+        )
     except requests.RequestException as exc:
         return {
             "ok": False,
             "error": f"Network error connecting to Gemini API: {type(exc).__name__}.",
+            "error_category": "network_timeout",
             "model_used": None,
             "suggestion": None,
+            "fallback_suggestion": fallback_suggestion,
         }
     except RuntimeError as exc:
+        err_msg = str(exc)
+        err_cat = (
+            "auth_error"
+            if ("401" in err_msg or "403" in err_msg or "400" in err_msg)
+            else "api_error"
+        )
         return {
             "ok": False,
-            "error": f"Gemini model lookup failed: {exc}",
+            "error": f"Gemini model lookup failed: {err_msg}",
+            "error_category": err_cat,
             "model_used": None,
             "suggestion": None,
+            "fallback_suggestion": fallback_suggestion,
         }
 
     prompt = _build_bypass_prompt(issue)
-    response = None
-    model_used = None
-    last_error = None
+    call_result = call_gemini_generate_with_retry(
+        headers=headers,
+        payload_body={"contents": [{"parts": [{"text": prompt}]}]},
+        candidate_models=candidate_models,
+        timeout=timeout,
+        post_fn=requests.post,
+        retry_delays=retry_delays,
+    )
 
-    for model_name in candidate_models:
-        try:
-            response = requests.post(
-                f"{GEMINI_BASE_URL}/{model_name}:generateContent",
-                headers=headers,
-                json={"contents": [{"parts": [{"text": prompt}]}]},
-                timeout=timeout,
-            )
-        except requests.RequestException as exc:
-            return {
-                "ok": False,
-                "error": f"Network or timeout error calling Gemini API: {type(exc).__name__}.",
-                "model_used": None,
-                "suggestion": None,
-            }
-
-        if response.ok:
-            model_used = model_name
-            break
-        last_error = _extract_gemini_error(response)
-        if response.status_code != 404:
-            return {
-                "ok": False,
-                "error": f"Gemini API error: {last_error}",
-                "model_used": None,
-                "suggestion": None,
-            }
-
-    if response is None or not response.ok:
+    if not call_result.get("ok"):
         return {
             "ok": False,
-            "error": f"Gemini API error: {last_error or 'No supported Gemini model succeeded.'}",
+            "error": call_result.get("error") or "Gemini API error.",
+            "error_category": call_result.get("error_category") or "api_error",
             "model_used": None,
             "suggestion": None,
+            "fallback_suggestion": fallback_suggestion,
         }
+
+    response = call_result["response"]
+    model_used = call_result["model_used"]
 
     try:
         payload = response.json()
@@ -301,8 +337,10 @@ def generate_wcag_bypass_suggestion(crawl_data, accessibility_results, timeout=4
         return {
             "ok": False,
             "error": f"Invalid response from Gemini API: {exc}",
+            "error_category": "invalid_response",
             "model_used": model_used,
             "suggestion": None,
+            "fallback_suggestion": fallback_suggestion,
         }
 
     raw_status = str(raw_item.get("status") or "").strip().upper()
@@ -313,6 +351,7 @@ def generate_wcag_bypass_suggestion(crawl_data, accessibility_results, timeout=4
     if raw_status != "SUGGESTION_READY" or not fix_value or not issue["context"].get("has_body"):
         suggestion = {
             **issue,
+            "suggestion_source": "gemini_ai",
             "suggestion_status": "NEEDS_HUMAN_INPUT",
             "fix_value": "",
             "proposed_html": "",
@@ -323,6 +362,7 @@ def generate_wcag_bypass_suggestion(crawl_data, accessibility_results, timeout=4
         _, _, preview_html = apply_bypass_fix_to_html((crawl_data or {}).get("html") or "", fix_value)
         suggestion = {
             **issue,
+            "suggestion_source": "gemini_ai",
             "suggestion_status": "SUGGESTION_READY",
             "fix_value": fix_value,
             "proposed_html": preview_html,
@@ -330,7 +370,14 @@ def generate_wcag_bypass_suggestion(crawl_data, accessibility_results, timeout=4
             "human_prompt": "",
         }
 
-    return {"ok": True, "error": None, "model_used": model_used, "suggestion": suggestion}
+    return {
+        "ok": True,
+        "error": None,
+        "error_category": None,
+        "model_used": model_used,
+        "suggestion": suggestion,
+        "fallback_suggestion": None,
+    }
 
 
 def verify_wcag_bypass_remediation(

@@ -63,10 +63,12 @@
             </div>
 
             {% if pred.supported_issue_count > 0 %}
-                <form method="POST" action="/generate-suggestions">
+                <form method="POST" action="/generate-suggestions" data-generate-ai-form>
                     <input type="hidden" name="scan_id" value="{{ scan_state.scan_id }}">
-                    <button type="submit" class="violet-btn">
-                        {% if scan_state.ai_suggestions is not none %}
+                    <button type="submit" class="violet-btn" data-ai-submit-btn>
+                        {% if scan_state.suggestion_source == 'rule_based_fallback' %}
+                            ↻ Retry AI Suggestions
+                        {% elif scan_state.ai_suggestions is not none %}
                             Regenerate AI Suggestions
                         {% else %}
                             Generate AI Suggestions ({{ pred.supported_issue_count }})
@@ -76,9 +78,31 @@
             {% endif %}
         </div>
 
+        <div class="loading-banner" id="remediationAiLoadingBanner" role="status" aria-live="polite" style="margin-bottom: 12px;">
+            <div class="scan-spinner" aria-hidden="true"></div>
+            <div>
+                <div>Generating AI suggestions...</div>
+                <div class="scan-steps-status">Querying Gemini models with automatic retry/fallback protection...</div>
+            </div>
+        </div>
+
         {% if scan_state.ai_error %}
             <div class="remediation-alert remediation-error">
-                <strong>AI Remediation Notice:</strong> {{ scan_state.ai_error }}
+                <strong>AI Service Notice:</strong> {{ scan_state.ai_error }}
+            </div>
+        {% endif %}
+
+        {% if scan_state.suggestion_source == 'rule_based_fallback' and scan_state.ai_suggestions %}
+            <div class="remediation-alert human-prompt-box" style="margin-bottom: 12px;">
+                <strong>Rule-Based Fallback (Not AI-Generated):</strong>
+                Guidance below is generated deterministically from W3C WCAG 2.2 rules and your actual HTML issues while Gemini is unavailable.
+                You can enter exact values, approve fixes for isolated preview, or click <strong>Retry AI Suggestions</strong>.
+            </div>
+        {% elif scan_state.suggestion_source == 'gemini_ai' and scan_state.ai_suggestions %}
+            <div class="remediation-alert remediation-info" style="margin-bottom: 12px;">
+                <strong>AI suggestions generated successfully</strong>
+                {% if scan_state.ai_model_used %}(model: <code>{{ scan_state.ai_model_used }}</code>){% endif %}.
+                Review proposed changes and approve before verifying.
             </div>
         {% endif %}
 
@@ -207,6 +231,11 @@
                                         {% if item.wcag_id %}
                                             <span class="status-badge badge-cyan" style="margin-left:6px;">WCAG {{ item.wcag_id }} ({{ item.wcag_name }}) · Level {{ item.wcag_level }}</span>
                                         {% endif %}
+                                        {% if item.suggestion_source == 'rule_based_fallback' %}
+                                            <span class="status-badge badge-blue" style="margin-left:6px;">Rule-Based Fallback (Not AI-Generated)</span>
+                                        {% elif item.suggestion_source == 'gemini_ai' %}
+                                            <span class="status-badge badge-purple" style="margin-left:6px;">AI-Generated</span>
+                                        {% endif %}
                                     </div>
                                     {% if item.suggestion_status == 'SUGGESTION_READY' %}
                                         <span class="status-badge status-pass">SUGGESTION_READY</span>
@@ -216,7 +245,13 @@
                                 </div>
 
                                 <p style="font-size: 13px; margin: 4px 0;">{{ item.message }}</p>
-                                <p style="font-size: 12px; color: var(--muted); margin-bottom: 10px;">{{ item.explanation }}</p>
+                                <p style="font-size: 12px; color: var(--muted); margin-bottom: 8px;">{{ item.explanation }}</p>
+                                {% if item.example_pattern %}
+                                    <div class="source-coverage-box" style="margin-bottom: 10px;">
+                                        <strong>WCAG Rule-Based Reference Pattern (Not Auto-Applied):</strong>
+                                        <pre style="margin: 6px 0 0; font-size: 12px; white-space: pre-wrap;"><code>{{ item.example_pattern }}</code></pre>
+                                    </div>
+                                {% endif %}
 
                                 <div class="code-compare-grid">
                                     <div class="code-panel code-panel-before">
@@ -409,10 +444,16 @@
                         {{ bypass_issue.evidence }}
                     </p>
                 </div>
-                <form method="POST" action="/generate-wcag-bypass-suggestion">
+                <form method="POST" action="/generate-wcag-bypass-suggestion" data-generate-ai-form>
                     <input type="hidden" name="scan_id" value="{{ scan_state.scan_id }}">
-                    <button type="submit" class="violet-btn">
-                        {% if b_sug %}Regenerate WCAG 2.4.1 AI Fix{% else %}Generate AI Fix for WCAG 2.4.1{% endif %}
+                    <button type="submit" class="violet-btn" data-ai-submit-btn>
+                        {% if scan_state.wcag_bypass_source == 'rule_based_fallback' %}
+                            ↻ Retry WCAG 2.4.1 AI Fix
+                        {% elif b_sug %}
+                            Regenerate WCAG 2.4.1 AI Fix
+                        {% else %}
+                            Generate AI Fix for WCAG 2.4.1
+                        {% endif %}
                     </button>
                 </form>
             </div>
@@ -420,6 +461,12 @@
             {% if scan_state.wcag_bypass_error %}
                 <div class="remediation-alert remediation-error">
                     <strong>WCAG 2.4.1 Notice:</strong> {{ scan_state.wcag_bypass_error }}
+                </div>
+            {% endif %}
+            {% if scan_state.wcag_bypass_source == 'rule_based_fallback' and b_sug %}
+                <div class="remediation-alert human-prompt-box" style="margin-bottom: 12px;">
+                    <strong>Rule-Based Fallback (Not AI-Generated):</strong>
+                    Gemini is temporarily unavailable. Use this rule-based WCAG 2.4.1 guidance or retry AI suggestions above.
                 </div>
             {% endif %}
 

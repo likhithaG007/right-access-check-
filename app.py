@@ -44,6 +44,7 @@ from modules.ai_accessibility_fixer import (
     DEFAULT_HISTORY_PATH,
     extract_supported_issues,
     generate_ai_suggestions,
+    generate_rule_based_fallback_suggestions,
     verify_remediation,
 )
 from modules.ai_chatbot import (
@@ -55,6 +56,7 @@ from modules.ai_chatbot import (
 from modules.wcag_remediation import (
     extract_unremediable_failures,
     extract_wcag_bypass_issue,
+    generate_rule_based_bypass_fallback,
     generate_wcag_bypass_suggestion,
     verify_wcag_bypass_remediation,
 )
@@ -792,10 +794,12 @@ def _finalize_analysis_pipeline(
         "prediction_result": prediction_result,
         "ai_suggestions": None,
         "ai_model_used": None,
+        "suggestion_source": None,
         "ai_error": None,
         "verification_result": None,
         "wcag_bypass_suggestion": None,
         "wcag_bypass_model_used": None,
+        "wcag_bypass_source": None,
         "wcag_bypass_error": None,
         "wcag_bypass_verification": None,
         "chat_history": [],
@@ -1709,15 +1713,34 @@ def generate_suggestions_route():
         if suggestion_response.get("ok"):
             scan_state["ai_suggestions"] = suggestion_response["suggestions"]
             scan_state["ai_model_used"] = suggestion_response.get("model_used")
+            scan_state["suggestion_source"] = "gemini_ai"
             scan_state["ai_error"] = None
             scan_state["verification_result"] = None
-            banner_message = "AI accessibility suggestions generated. Review and approve fixes before verification."
+            banner_message = "AI suggestions generated successfully. Review and approve fixes before verification."
         else:
-            scan_state["ai_error"] = suggestion_response.get(
+            fallback = (
+                suggestion_response.get("fallback_suggestions")
+                or generate_rule_based_fallback_suggestions(scan_state["crawl_data"], acc_results)
+            )
+            raw_error = suggestion_response.get(
                 "error",
                 "Unable to generate AI accessibility suggestions.",
             )
-            banner_message = "Website analysis completed, but AI suggestion generation failed."
+            err_category = suggestion_response.get("error_category", "")
+            scan_state["ai_suggestions"] = fallback
+            scan_state["ai_model_used"] = None
+            scan_state["suggestion_source"] = "rule_based_fallback"
+            scan_state["verification_result"] = None
+            if err_category in ("auth_error", "missing_key", "bad_request"):
+                scan_state["ai_error"] = (
+                    f"{raw_error} Showing rule-based recommendations instead so you can review and apply fixes manually."
+                )
+            else:
+                scan_state["ai_error"] = (
+                    f"Gemini is temporarily unavailable. Showing rule-based recommendations instead. "
+                    f"Please try AI suggestions again. ({raw_error})"
+                )
+            banner_message = "Gemini is temporarily unavailable. Showing rule-based recommendations instead."
     elif bypass_issue is not None:
         bypass_response = generate_wcag_bypass_suggestion(
             scan_state["crawl_data"],
@@ -1726,15 +1749,25 @@ def generate_suggestions_route():
         if bypass_response.get("ok"):
             scan_state["wcag_bypass_suggestion"] = bypass_response["suggestion"]
             scan_state["wcag_bypass_model_used"] = bypass_response.get("model_used")
+            scan_state["wcag_bypass_source"] = "gemini_ai"
             scan_state["wcag_bypass_error"] = None
             scan_state["wcag_bypass_verification"] = None
-            banner_message = "AI suggestion generated for WCAG 2.4.1 Bypass Blocks / Main Landmark. Approve before verification."
+            banner_message = "AI suggestions generated successfully for WCAG 2.4.1 Bypass Blocks / Main Landmark."
         else:
-            scan_state["wcag_bypass_error"] = bypass_response.get(
-                "error",
-                "Unable to generate WCAG 2.4.1 suggestion.",
+            fallback_bypass = (
+                bypass_response.get("fallback_suggestion")
+                or generate_rule_based_bypass_fallback(scan_state["crawl_data"], acc_results)
             )
-            banner_message = "Unable to generate AI suggestion for WCAG 2.4.1."
+            raw_error = bypass_response.get("error", "Unable to generate WCAG 2.4.1 suggestion.")
+            scan_state["wcag_bypass_suggestion"] = fallback_bypass
+            scan_state["wcag_bypass_model_used"] = None
+            scan_state["wcag_bypass_source"] = "rule_based_fallback"
+            scan_state["wcag_bypass_verification"] = None
+            scan_state["wcag_bypass_error"] = (
+                f"Gemini is temporarily unavailable. Showing rule-based WCAG 2.4.1 guidance instead. "
+                f"Please try AI suggestions again. ({raw_error})"
+            )
+            banner_message = "Gemini is temporarily unavailable. Showing rule-based recommendations instead."
     else:
         banner_message = "No auto-patchable issues available; review manual/architectural failures below."
 
@@ -1758,22 +1791,33 @@ def generate_wcag_bypass_suggestion_route():
         )
 
     SCAN_STORE.move_to_end(scan_id)
+    acc_results = scan_state["prediction_result"]["accessibility_results"]
     bypass_response = generate_wcag_bypass_suggestion(
         scan_state["crawl_data"],
-        scan_state["prediction_result"]["accessibility_results"],
+        acc_results,
     )
     if bypass_response.get("ok"):
         scan_state["wcag_bypass_suggestion"] = bypass_response["suggestion"]
         scan_state["wcag_bypass_model_used"] = bypass_response.get("model_used")
+        scan_state["wcag_bypass_source"] = "gemini_ai"
         scan_state["wcag_bypass_error"] = None
         scan_state["wcag_bypass_verification"] = None
-        banner_message = "WCAG 2.4.1 AI suggestion generated. Review and approve before verifying."
+        banner_message = "AI suggestions generated successfully for WCAG 2.4.1."
     else:
-        scan_state["wcag_bypass_error"] = bypass_response.get(
-            "error",
-            "Unable to generate WCAG 2.4.1 suggestion.",
+        fallback_bypass = (
+            bypass_response.get("fallback_suggestion")
+            or generate_rule_based_bypass_fallback(scan_state["crawl_data"], acc_results)
         )
-        banner_message = "WCAG 2.4.1 AI suggestion generation failed."
+        raw_error = bypass_response.get("error", "Unable to generate WCAG 2.4.1 suggestion.")
+        scan_state["wcag_bypass_suggestion"] = fallback_bypass
+        scan_state["wcag_bypass_model_used"] = None
+        scan_state["wcag_bypass_source"] = "rule_based_fallback"
+        scan_state["wcag_bypass_verification"] = None
+        scan_state["wcag_bypass_error"] = (
+            f"Gemini is temporarily unavailable. Showing rule-based WCAG 2.4.1 guidance instead. "
+            f"Please try AI suggestions again. ({raw_error})"
+        )
+        banner_message = "Gemini is temporarily unavailable. Showing rule-based recommendations instead."
 
     return _render_remediation(
         message=banner_message,

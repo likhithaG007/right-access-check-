@@ -835,6 +835,21 @@
     }
 
     function initRemediationWorkspace() {
+        var aiForms = document.querySelectorAll("[data-generate-ai-form]");
+        var aiLoadingBanner = document.getElementById("remediationAiLoadingBanner");
+        aiForms.forEach(function (aiForm) {
+            aiForm.addEventListener("submit", function () {
+                var btn = aiForm.querySelector("[data-ai-submit-btn]");
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = "Generating AI suggestions...";
+                }
+                if (aiLoadingBanner) {
+                    aiLoadingBanner.classList.add("visible");
+                }
+            });
+        });
+
         var leftItems = document.querySelectorAll("[data-issue-select]");
         var previewCards = document.querySelectorAll("[data-issue-preview]");
         if (!leftItems.length || !previewCards.length) {

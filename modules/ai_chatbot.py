@@ -5,6 +5,11 @@ import re
 import requests
 from bs4 import BeautifulSoup
 
+from modules.ai_accessibility_fixer import (
+    DEFAULT_RETRY_DELAYS,
+    _get_candidate_gemini_models as _shared_get_candidate_models,
+    call_gemini_generate_with_retry,
+)
 from modules.config import get_gemini_api_key
 
 
@@ -331,7 +336,11 @@ def ask_access_ai(
     }
 
     try:
-        candidate_models = _get_candidate_gemini_models(headers, timeout=min(timeout, 20))
+        candidate_models = _shared_get_candidate_models(
+            headers,
+            timeout=min(timeout, 15),
+            get_fn=requests.get,
+        )
     except requests.RequestException as exc:
         return {
             "ok": False,
@@ -361,46 +370,25 @@ def ask_access_ai(
         "contents": contents,
     }
 
-    response = None
-    model_used = None
-    last_error = None
+    call_result = call_gemini_generate_with_retry(
+        headers=headers,
+        payload_body=payload_body,
+        candidate_models=candidate_models,
+        timeout=timeout,
+        post_fn=requests.post,
+        retry_delays=DEFAULT_RETRY_DELAYS,
+    )
 
-    for model_name in candidate_models:
-        try:
-            response = requests.post(
-                f"{GEMINI_BASE_URL}/{model_name}:generateContent",
-                headers=headers,
-                json=payload_body,
-                timeout=timeout,
-            )
-        except requests.RequestException as exc:
-            return {
-                "ok": False,
-                "error": f"Network or timeout error calling Gemini API: {type(exc).__name__}.",
-                "reply": None,
-                "model_used": None,
-            }
-
-        if response.ok:
-            model_used = model_name
-            break
-
-        last_error = _extract_gemini_error(response)
-        if response.status_code != 404:
-            return {
-                "ok": False,
-                "error": f"Gemini API error: {last_error}",
-                "reply": None,
-                "model_used": None,
-            }
-
-    if response is None or not response.ok:
+    if not call_result.get("ok"):
         return {
             "ok": False,
-            "error": f"Gemini API error: {last_error or 'No supported Gemini model succeeded.'}",
+            "error": call_result.get("error") or "Gemini API request failed.",
             "reply": None,
             "model_used": None,
         }
+
+    response = call_result["response"]
+    model_used = call_result["model_used"]
 
     try:
         data = response.json()
